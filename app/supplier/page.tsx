@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { LogOut, RefreshCw, ClipboardList, Mail, Phone, MapPin, Save } from "lucide-react";
+import { LogOut, RefreshCw, ClipboardList, Mail, Phone, MapPin, Save, BadgeCheck } from "lucide-react";
 
 type Lead = {
   id: string;
@@ -18,7 +18,7 @@ type Lead = {
   status?: string | null;
   created_at?: string | null;
 };
-type Tracking = { status: string; supplier_note: string | null; updated_at: string };
+type Tracking = { status: string; supplier_note: string | null; updated_at: string; supplier_accepted?: boolean; accepted_at?: string | null; acceptance_note?: string | null };
 type PortalData = { supplier: { company_name: string; contact_name: string }; leads: Lead[]; tracking: Record<string, Tracking> };
 
 let supabaseClient: SupabaseClient | null = null;
@@ -47,6 +47,8 @@ export default function SupplierPortalPage() {
   const [notice, setNotice] = useState("");
   const [trackingDrafts, setTrackingDrafts] = useState<Record<string, { status: string; note: string }>>({});
   const [savingLead, setSavingLead] = useState("");
+  const [acceptanceNotes, setAcceptanceNotes] = useState<Record<string, string>>({});
+  const [acceptingLead, setAcceptingLead] = useState("");
 
   const loadPortal = useCallback(async (token: string) => {
     setLoading(true);
@@ -130,6 +132,26 @@ export default function SupplierPortalPage() {
     } finally { setSavingLead(""); }
   }
 
+  async function acceptLead(leadId: string) {
+    if (!window.confirm("Please confirm that this enquiry is genuine, usable and worth accepting under your supplier agreement. This may create a charge under your agreed terms.")) return;
+    setAcceptingLead(leadId); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/supplier/portal", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({ action: "accept", lead_id: leadId, acceptance_note: acceptanceNotes[leadId] || "" })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not accept this enquiry.");
+      await loadPortal(sessionToken);
+      setNotice(result.charge_created
+        ? `Enquiry accepted. A pending qualified-lead charge of ${result.currency} ${Number(result.amount).toFixed(2)} has been recorded.`
+        : "Enquiry accepted. No lead charge was recorded because no active fee is currently configured for your account.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not accept this enquiry.");
+    } finally { setAcceptingLead(""); }
+  }
+
   async function signOut() {
     setBusy(true);
     try {
@@ -182,6 +204,28 @@ export default function SupplierPortalPage() {
           {lead.email && <p><Mail size={14}/> <a href={`mailto:${lead.email}`}>{lead.email}</a></p>}
           {lead.phone && <p><Phone size={14}/> <a href={`tel:${lead.phone}`}>{lead.phone}</a></p>}
           {lead.message && <p className="website-notes">{lead.message}</p>}
+          <section className="supplier-acceptance">
+            <div className="supplier-acceptance-copy">
+              <span className="supplier-progress-kicker">LEAD ACCEPTANCE</span>
+              <h3><BadgeCheck size={17}/> Confirm this is a genuine, usable enquiry</h3>
+              <p>Only accept when you have reviewed the details and consider the enquiry genuine and usable. Acceptance may create a pending charge under your agreed commercial terms.</p>
+            </div>
+            {data?.tracking?.[lead.id]?.supplier_accepted ? (
+              <div className="supplier-accepted-state">
+                <BadgeCheck size={17}/> Accepted {data.tracking[lead.id].accepted_at ? new Date(data.tracking[lead.id].accepted_at).toLocaleString("en-GB") : ""}
+                {data.tracking[lead.id].acceptance_note && <p>{data.tracking[lead.id].acceptance_note}</p>}
+              </div>
+            ) : (
+              <div className="supplier-acceptance-actions">
+                <label className="supplier-progress-field">Acceptance note <span>Optional</span>
+                  <textarea rows={2} maxLength={2000} value={acceptanceNotes[lead.id] || ""} onChange={e => setAcceptanceNotes(current => ({ ...current, [lead.id]: e.target.value }))} placeholder="Optional reason or brief confirmation." />
+                </label>
+                <button className="supplier-accept-button" type="button" disabled={acceptingLead === lead.id} onClick={() => void acceptLead(lead.id)}>
+                  <BadgeCheck size={16}/>{acceptingLead === lead.id ? "Recording acceptance…" : "Accept as genuine and usable"}
+                </button>
+              </div>
+            )}
+          </section>
           <section className="supplier-progress">
             <div className="supplier-progress-heading">
               <div><span className="supplier-progress-kicker">ENQUIRY FOLLOW-UP</span><h3>Update lead progress</h3><p>Keep IntentHarbour informed as you work on this enquiry.</p></div>
