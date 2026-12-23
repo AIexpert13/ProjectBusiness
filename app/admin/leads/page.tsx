@@ -1,0 +1,73 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { ArrowLeft, Plus, RefreshCw, Save, Search, X } from "lucide-react";
+
+type Website = { id: string; name: string };
+type Lead = {
+  id: string; website_id: string | null; customer_name: string; business_name: string | null; email: string;
+  phone: string | null; service_required: string; location: string | null; message: string; source: string;
+  status: "new" | "contacted" | "qualified" | "sent_to_supplier" | "won" | "lost";
+  supplier_name: string | null; estimated_value: number | null; consent_to_share: boolean; created_at: string;
+};
+type Draft = { website_id: string; customer_name: string; business_name: string; email: string; phone: string; service_required: string; location: string; message: string; estimated_value: string };
+const empty: Draft = { website_id: "", customer_name: "", business_name: "", email: "", phone: "", service_required: "", location: "", message: "", estimated_value: "" };
+const labels: Record<Lead["status"], string> = { new: "New", contacted: "Contacted", qualified: "Qualified", sent_to_supplier: "Sent to supplier", won: "Won", lost: "Lost" };
+let client: SupabaseClient | null = null;
+function supabase() {
+  if (!client) {
+    const raw = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!raw || !key) throw new Error("Supabase is not configured.");
+    const url = new URL(raw); url.pathname = url.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+    client = createClient(url.toString().replace(/\/$/, ""), key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  }
+  return client;
+}
+export default function LeadsPage() {
+  const [token,setToken] = useState(""), [email,setEmail] = useState("");
+  const [leads,setLeads] = useState<Lead[]>([]), [websites,setWebsites] = useState<Website[]>([]);
+  const [draft,setDraft] = useState<Draft>(empty), [showForm,setShowForm] = useState(false);
+  const [loading,setLoading] = useState(true), [saving,setSaving] = useState(false);
+  const [error,setError] = useState(""), [notice,setNotice] = useState(""), [search,setSearch] = useState("");
+  const request = useCallback(async (path: string, init: RequestInit = {}) => {
+    const response = await fetch(path,{...init,headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`,...(init.headers||{})},cache:"no-store"});
+    const result = await response.json(); if(!response.ok) throw new Error(result.error || "Request failed."); return result;
+  },[token]);
+  const load = useCallback(async () => {
+    if(!token) return; setLoading(true); setError("");
+    try { const [a,b] = await Promise.all([request("/api/admin/leads"),request("/api/admin/websites")]); setLeads(a.leads||[]); setWebsites(b.websites||[]); }
+    catch(e) { setError(e instanceof Error?e.message:"Could not load leads."); }
+    finally { setLoading(false); }
+  },[request,token]);
+  useEffect(()=>{ const c=supabase(); c.auth.getSession().then(({data})=>{if(data.session){setToken(data.session.access_token);setEmail(data.session.user.email||"");}else setLoading(false);}); const {data:sub}=c.auth.onAuthStateChange((_event,s)=>{setToken(s?.access_token||"");setEmail(s?.user.email||"");if(!s)setLoading(false);}); return ()=>sub.subscription.unsubscribe();},[]);
+  useEffect(()=>{if(token) void load();},[token,load]);
+  const visible = useMemo(()=>{const q=search.trim().toLowerCase();return leads.filter(l=>!q||[l.customer_name,l.business_name,l.email,l.service_required,l.location,l.supplier_name].join(" ").toLowerCase().includes(q));},[leads,search]);
+  function updateDraft(k:keyof Draft,v:string){setDraft(d=>({...d,[k]:v}));}
+  async function submit(e:FormEvent){e.preventDefault();setSaving(true);setError("");setNotice("");try{const r=await request("/api/admin/leads",{method:"POST",body:JSON.stringify(draft)});setLeads(items=>[r.lead,...items]);setDraft(empty);setShowForm(false);setNotice("Lead added successfully.");}catch(err){setError(err instanceof Error?err.message:"Could not save lead.");}finally{setSaving(false);}}
+  async function updateLead(id:string,changes:Partial<Lead>){const current=leads.find(l=>l.id===id);if(!current)return;setError("");try{const r=await request("/api/admin/leads",{method:"PATCH",body:JSON.stringify({id,status:changes.status||current.status,supplier_name:changes.supplier_name??current.supplier_name,estimated_value:changes.estimated_value??current.estimated_value})});setLeads(items=>items.map(l=>l.id===id?r.lead:l));setNotice("Lead updated.");}catch(err){setError(err instanceof Error?err.message:"Could not update lead.");}}
+  if(!token)return <main className="admin-login-shell"><div className="admin-login-card"><div className="admin-brand-mark">ih</div><div className="admin-eyebrow">INTENTHARBOUR HQ</div><h1>Sign in required</h1><p>Sign in to the main admin dashboard first.</p><a className="admin-primary website-login-link" href="/admin">Go to admin sign in</a></div></main>;
+  return <main className="admin-shell">
+    <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / LEAD MANAGEMENT</small></span></a><div className="admin-user"><span>{email}</span><a className="website-nav-link" href="/admin">Enquiries</a><a className="website-nav-link" href="/admin/websites">Websites</a><button onClick={async()=>{await supabase().auth.signOut();window.location.href="/admin";}}>Sign out</button></div></header>
+    <section className="admin-content website-content">
+      <div className="admin-page-heading"><div><div className="admin-eyebrow">CUSTOMER ENQUIRIES</div><h1>Lead management</h1><p>Capture leads manually now and receive enquiries from your niche websites through the lead capture endpoint.</p></div><button className="admin-primary website-add-button" onClick={()=>{setShowForm(true);setError("");setNotice("");}}><Plus size={16}/> Add lead</button></div>
+      <div className="admin-stats website-stats"><div><span>Total leads</span><b>{leads.length}</b><small>All websites</small></div><div><span>New</span><b>{leads.filter(l=>l.status==="new").length}</b><small>Awaiting review</small></div><div><span>Qualified</span><b>{leads.filter(l=>l.status==="qualified").length}</b><small>Potential opportunities</small></div><div><span>Won</span><b>{leads.filter(l=>l.status==="won").length}</b><small>Converted leads</small></div></div>
+      {error&&<div className="admin-error admin-banner" role="alert">{error}</div>}{notice&&<div className="admin-notice">{notice}</div>}
+      {showForm&&<form className="website-form" onSubmit={submit}><div className="website-form-heading"><div><div className="admin-eyebrow">MANUAL ENTRY</div><h2>Add a customer lead</h2></div><button type="button" className="admin-close-detail" onClick={()=>setShowForm(false)} aria-label="Close"><X size={18}/></button></div>
+        <div className="website-form-grid">
+          <label>Customer name<input required maxLength={120} value={draft.customer_name} onChange={e=>updateDraft("customer_name",e.target.value)}/></label>
+          <label>Email address<input required type="email" value={draft.email} onChange={e=>updateDraft("email",e.target.value)}/></label>
+          <label>Business name (optional)<input value={draft.business_name} onChange={e=>updateDraft("business_name",e.target.value)}/></label>
+          <label>Phone (optional)<input value={draft.phone} onChange={e=>updateDraft("phone",e.target.value)}/></label>
+          <label>Service required<input required value={draft.service_required} onChange={e=>updateDraft("service_required",e.target.value)} placeholder="e.g. Pallet racking installation"/></label>
+          <label>Location<input value={draft.location} onChange={e=>updateDraft("location",e.target.value)} placeholder="Town or postcode"/></label>
+          <label>Website<select value={draft.website_id} onChange={e=>updateDraft("website_id",e.target.value)}><option value="">Not linked to a website</option>{websites.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+          <label>Estimated value (£)<input type="number" min="0" step="0.01" value={draft.estimated_value} onChange={e=>updateDraft("estimated_value",e.target.value)}/></label>
+          <label className="website-notes-field">Enquiry details<textarea rows={3} value={draft.message} onChange={e=>updateDraft("message",e.target.value)}/></label>
+        </div><div className="website-form-actions"><button type="button" className="website-cancel" onClick={()=>setShowForm(false)}>Cancel</button><button className="admin-primary" disabled={saving}><Save size={15}/>{saving?"Saving…":"Save lead"}</button></div>
+      </form>}
+      <div className="website-list-heading"><div><h2>All leads</h2><span>{visible.length} records</span></div><div style={{display:"flex",gap:12,alignItems:"center"}}><div className="admin-search"><Search size={16}/><input aria-label="Search leads" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search leads"/></div><button className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div></div>
+      {loading?<div className="admin-empty"><RefreshCw className="spin" size={20}/> Loading leads…</div>:visible.length===0?<div className="website-empty"><h2>No customer leads yet</h2><p>Add a lead manually, or connect a website enquiry form to <code>/api/leads</code>.</p><button className="admin-primary" onClick={()=>setShowForm(true)}><Plus size={15}/> Add your first lead</button></div>:<div className="admin-enquiry-list">{visible.map(l=><article className="website-card" key={l.id}><div className="website-card-top"><span className="website-card-icon">↗</span><span className={"admin-status status-"+(l.status==="new"?"new":l.status==="won"?"qualified":l.status==="lost"?"closed":"contacted")}>{labels[l.status]}</span></div><h2>{l.customer_name}</h2><p className="website-industry">{l.service_required}{l.location? " · "+l.location:""}</p><p><a href={"mailto:"+l.email}>{l.email}</a>{l.phone?" · "+l.phone:""}</p><p className="website-notes">Website: {websites.find(w=>w.id===l.website_id)?.name||"Not linked"} · Source: {l.source}</p><div className="website-form-grid"><label>Status<select value={l.status} onChange={e=>void updateLead(l.id,{status:e.target.value as Lead["status"]})}>{Object.entries(labels).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label><label>Supplier<input defaultValue={l.supplier_name||""} placeholder="Supplier name" onBlur={e=>{if(e.target.value!==(l.supplier_name||""))void updateLead(l.id,{supplier_name:e.target.value} as Partial<Lead>);}}/></label></div><small>{new Date(l.created_at).toLocaleString("en-GB")}</small></article>)})}</div>}
+    </section><footer className="admin-footer"><span>IntentHarbour HQ</span><span>Lead management</span></footer>
+  </main>;
+}
