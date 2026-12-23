@@ -18,7 +18,7 @@ type Lead = {
   status?: string | null;
   created_at?: string | null;
 };
-type Tracking = { status: string; supplier_note: string | null; updated_at: string; supplier_accepted?: boolean; accepted_at?: string | null; acceptance_note?: string | null };
+type Tracking = { status: string; supplier_note: string | null; updated_at: string; supplier_accepted: boolean; accepted_at: string | null; acceptance_note: string | null };
 type PortalData = { supplier: { company_name: string; contact_name: string }; leads: Lead[]; tracking: Record<string, Tracking> };
 
 let supabaseClient: SupabaseClient | null = null;
