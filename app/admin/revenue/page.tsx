@@ -8,6 +8,7 @@ type Supplier = { id: string; company_name: string; email: string; status: strin
 type Entry = { id: string; supplier_id: string; lead_id: string | null; lead_label: string | null; entry_type: "qualified_lead" | "monthly_fee"; description: string; amount: number; currency: string; period_start: string | null; period_end: string | null; entry_status: "pending" | "invoiced" | "paid" | "void"; created_at: string; updated_at: string };
 type Terms = { id?: string; supplier_id: string; monthly_fee: number; qualified_lead_fee: number; currency: string; billing_start_date: string | null; billing_status: "active" | "paused" | "ended"; billing_notes: string; updated_at?: string };
 type Draft = { monthly_fee: string; qualified_lead_fee: string; billing_start_date: string; billing_status: Terms["billing_status"]; billing_notes: string };
+type Invoice = { id:string; invoice_number:string; supplier_id:string; supplier_name:string; supplier_email:string|null; invoice_date:string; due_date:string; total:number; status:"draft"|"issued"|"paid"|"overdue"|"void"; supplier_invoice_items:{id:string;description:string;quantity:number;unit_amount:number;line_total:number}[] };
 let client: SupabaseClient | null = null;
 function supabase() {
   if (!client) {
@@ -23,7 +24,7 @@ const statusLabel: Record<string,string> = { pending: "Pending", invoiced: "Invo
 
 export default function RevenuePage() {
   const [token,setToken] = useState(""), [email,setEmail] = useState("");
-  const [entries,setEntries] = useState<Entry[]>([]), [terms,setTerms] = useState<Terms[]>([]), [suppliers,setSuppliers] = useState<Supplier[]>([]);
+  const [entries,setEntries] = useState<Entry[]>([]), [terms,setTerms] = useState<Terms[]>([]), [suppliers,setSuppliers] = useState<Supplier[]>([]);\n  const [invoices,setInvoices] = useState<Invoice[]>([]), [invoiceSupplier,setInvoiceSupplier] = useState(""), [invoiceDueDate,setInvoiceDueDate] = useState("");
   const [drafts,setDrafts] = useState<Record<string,Draft>>({});
   const [loading,setLoading] = useState(true), [saving,setSaving] = useState(""), [error,setError] = useState(""), [notice,setNotice] = useState("");
   const [filter,setFilter] = useState("all"), [search,setSearch] = useState("");
@@ -98,6 +99,26 @@ export default function RevenuePage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not generate monthly fees."); }
     finally { setSaving(""); }
   }
+  async function createInvoice() {
+    if (!invoiceSupplier || !invoiceDueDate) { setError("Choose a supplier and invoice due date."); return; }
+    setSaving("invoice"); setError(""); setNotice("");
+    try {
+      const result = await request({ method:"POST", body:JSON.stringify({ supplier_id:invoiceSupplier, due_date:invoiceDueDate }) }, "/api/admin/invoices");
+      setNotice("Draft invoice " + result.invoice_id + " created. Open the invoice list below to review it.");
+      setInvoiceSupplier("");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not create invoice."); }
+    finally { setSaving(""); }
+  }
+  async function changeInvoiceStatus(invoice: Invoice, status: Invoice["status"]) {
+    setSaving("invoice:"+invoice.id); setError(""); setNotice("");
+    try {
+      await request({ method:"PATCH", body:JSON.stringify({ id:invoice.id, status }) }, "/api/admin/invoices");
+      setNotice(invoice.invoice_number + " updated to " + status + ".");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not update invoice."); }
+    finally { setSaving(""); }
+  }
   async function changeStatus(entry: Entry, status: Entry["entry_status"]) {
     setSaving("entry:"+entry.id); setError(""); setNotice("");
     try {
@@ -136,6 +157,19 @@ export default function RevenuePage() {
             <div className="revenue-card-footer"><small>{configured ? "Terms last saved " + new Date(configured.updated_at || "").toLocaleDateString("en-GB") : "No commercial terms saved yet"}</small><button className="admin-primary" disabled={saving==="terms:"+s.id} onClick={()=>void saveTerms(s.id)}><Save size={14}/>{saving==="terms:"+s.id?"Saving…":"Save terms"}</button></div>
           </article>;
         })}</div>}
+      <div className="revenue-section-heading"><div><div className="admin-eyebrow">INVOICING</div><h2>Supplier invoices</h2><p>Turn a supplier's pending charges into a numbered draft invoice.</p></div></div>
+      <div className="invoice-create-panel">
+        <label>Supplier<select value={invoiceSupplier} onChange={e=>setInvoiceSupplier(e.target.value)}><option value="">Choose supplier</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.company_name}</option>)}</select></label>
+        <label>Payment due date<input type="date" value={invoiceDueDate} min={new Date().toISOString().slice(0,10)} onChange={e=>setInvoiceDueDate(e.target.value)}/></label>
+        <button className="admin-primary" disabled={saving==="invoice" || !invoiceSupplier || !invoiceDueDate} onClick={()=>void createInvoice()}>{saving==="invoice"?"Creating…":"Create draft invoice"}</button>
+      </div>
+      <div className="invoice-list">
+        {invoices.length===0 ? <div className="website-empty"><h2>No invoices created yet</h2><p>Choose a supplier with pending charges to create the first invoice.</p></div> : invoices.map(inv=><article className="invoice-card" key={inv.id}>
+          <div className="invoice-card-main"><div><span className="admin-eyebrow">SUPPLIER INVOICE</span><h3>{inv.invoice_number}</h3><p>{inv.supplier_name} · Issued {new Date(inv.invoice_date+"T00:00:00").toLocaleDateString("en-GB")} · Due {new Date(inv.due_date+"T00:00:00").toLocaleDateString("en-GB")}</p></div><strong>{money(Number(inv.total))}</strong></div>
+          <div className="invoice-items">{(inv.supplier_invoice_items||[]).map(item=><div key={item.id}><span>{item.description}</span><b>{money(Number(item.line_total))}</b></div>)}</div>
+          <div className="invoice-card-footer"><span className={"revenue-status revenue-status-"+(inv.status==="issued"?"invoiced":inv.status==="overdue"?"pending":inv.status==="paid"?"paid":"void")}>{inv.status.toUpperCase()}</span><div><select aria-label={"Update "+inv.invoice_number+" status"} value={inv.status} disabled={saving==="invoice:"+inv.id} onChange={e=>void changeInvoiceStatus(inv,e.target.value as Invoice["status"])}><option value="draft">Draft</option><option value="issued">Issued</option><option value="paid">Paid</option><option value="overdue">Overdue</option><option value="void">Void</option></select><button className="admin-refresh" onClick={()=>window.print()}>Print</button></div></div>
+        </article>)}
+      </div>
       <div className="revenue-section-heading revenue-ledger-heading"><div><div className="admin-eyebrow">REVENUE LEDGER</div><h2>Charges and payment status</h2><p>Each accepted qualified lead appears here with its recorded fee. Update the status as it moves through billing.</p></div></div>
       <div className="revenue-ledger-tools"><div className="admin-search"><input aria-label="Search revenue entries" placeholder="Search supplier or lead" value={search} onChange={e=>setSearch(e.target.value)}/></div><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Filter by payment status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="invoiced">Invoiced</option><option value="paid">Paid</option><option value="void">Void</option></select></div>
       {loading ? <div className="admin-empty">Loading ledger…</div> : visible.length === 0 ? <div className="website-empty"><h2>No revenue entries found</h2><p>When a supplier accepts a genuine and usable lead, its qualified-lead fee will appear here if active terms are configured.</p></div> :
