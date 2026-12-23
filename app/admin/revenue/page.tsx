@@ -44,8 +44,12 @@ export default function RevenuePage() {
     if (!token) return;
     setLoading(true); setError("");
     try {
-      const data = await request();
+      const [data, invoiceData] = await Promise.all([
+        request(),
+        request({}, "/api/admin/invoices")
+      ]);
       setEntries(data.entries || []); setTerms(data.terms || []); setSuppliers(data.suppliers || []);
+      setInvoices(invoiceData.invoices || []);
       const next: Record<string,Draft> = {};
       for (const s of data.suppliers || []) {
         const t = (data.terms || []).find((x: Terms) => x.supplier_id === s.id);
