@@ -69,12 +69,12 @@ export async function PATCH(request: Request) {
       const fee = Number(terms?.qualified_lead_fee || 0);
       let chargeCreated = false;
       if (fee > 0 && terms?.billing_status === "active") {
-        const { error: chargeError } = await db.from("supplier_revenue_entries").upsert({
+        const { error: chargeError } = await db.from("supplier_revenue_entries").insert({
           supplier_id: supplier.id, lead_id: leadId, entry_type: "qualified_lead",
           description: "Supplier-accepted genuine and usable lead", amount: fee,
           currency: terms?.currency || "GBP", entry_status: "pending"
-        }, { onConflict: "lead_id", ignoreDuplicates: true });
-        if (chargeError) throw chargeError;
+        });
+        if (chargeError && chargeError.code !== "23505") throw chargeError;
         chargeCreated = true;
       }
       return NextResponse.json({ accepted: true, charge_created: chargeCreated, amount: chargeCreated ? fee : 0, currency: terms?.currency || "GBP" });
