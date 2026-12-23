@@ -1,4 +1,11 @@
+"use client";
+
+import { useState } from "react";
+
 export default function AdminCheckPage() {
+  const [value, setValue] = useState("");
+  const [message, setMessage] = useState("React test has not been clicked.");
+
   return (
     <main
       style={{
@@ -26,19 +33,13 @@ export default function AdminCheckPage() {
         Admin page interaction check
       </h1>
 
-      <form
-        style={{
-          display: "grid",
-          gap: "16px",
-          maxWidth: "360px",
-        }}
-      >
+      <div style={{ display: "grid", gap: "16px", maxWidth: "360px" }}>
         <label style={{ display: "grid", gap: "6px" }}>
-          Email
+          Type a few characters here
           <input
-            type="email"
-            name="email"
-            autoComplete="username"
+            type="text"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
             style={{
               display: "block",
               width: "100%",
@@ -50,23 +51,23 @@ export default function AdminCheckPage() {
           />
         </label>
 
-        <label style={{ display: "grid", gap: "6px" }}>
-          Password
-          <input
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            style={{
-              display: "block",
-              width: "100%",
-              padding: "12px",
-              border: "1px solid #777777",
-              background: "#ffffff",
-              color: "#111111",
-            }}
-          />
-        </label>
-      </form>
+        <button
+          type="button"
+          onClick={() => setMessage("React button is working.")}
+          style={{
+            padding: "12px",
+            border: "1px solid #333333",
+            background: "#eeeeee",
+            color: "#111111",
+            cursor: "pointer",
+          }}
+        >
+          Test React button
+        </button>
+
+        <p aria-live="polite">{message}</p>
+        <p>Characters entered: {value.length}</p>
+      </div>
     </main>
   );
 }
