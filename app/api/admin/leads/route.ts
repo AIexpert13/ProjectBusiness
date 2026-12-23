@@ -41,7 +41,20 @@ export async function GET(request: Request) {
       }
       trackingByLead = Object.fromEntries((tracking || []).map((item: { lead_id: string; status: string; supplier_note: string | null; updated_at: string }) => [item.lead_id, { status: item.status, supplier_note: item.supplier_note, updated_at: item.updated_at }]));
     }
-    const leads = (data || []).map((lead: { id: string }) => ({ ...lead, supplier_progress: trackingByLead[lead.id] || null }));
+    let revenueByLead: Record<string, { amount: number; currency: string; entry_status: string; created_at: string }> = {};
+    if (leadIds.length) {
+      const { data: revenue, error: revenueError } = await access.db
+        .from("supplier_revenue_entries")
+        .select("lead_id,amount,currency,entry_status,created_at")
+        .eq("entry_type", "qualified_lead")
+        .in("lead_id", leadIds);
+      if (revenueError) {
+        console.error("Lead revenue load failed", { code: revenueError.code, message: revenueError.message });
+        return NextResponse.json({ error: "Could not load lead charges. Check the hybrid revenue SQL setup." }, { status: 500 });
+      }
+      revenueByLead = Object.fromEntries((revenue || []).map((item: { lead_id: string; amount: number; currency: string; entry_status: string; created_at: string }) => [item.lead_id, { amount: Number(item.amount), currency: item.currency, entry_status: item.entry_status, created_at: item.created_at }]));
+    }
+    const leads = (data || []).map((lead: { id: string }) => ({ ...lead, supplier_progress: trackingByLead[lead.id] || null, revenue_entry: revenueByLead[lead.id] || null }));
     return NextResponse.json({ leads }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { console.error("Lead access failed", error); return NextResponse.json({ error: "Admin access is not configured." }, { status: 503 }); }
 }
