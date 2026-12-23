@@ -6,13 +6,13 @@ function getUrl() {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!raw) throw new Error("Supabase URL is not configured.");
   const url = new URL(raw);
-  url.pathname = url.pathname.replace(/(?:\\/rest\\/v1)+\\/?$/, "").replace(/\\/+$/, "");
-  return url.toString().replace(/\\/$/, "");
+  url.pathname = url.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+  return url.toString().replace(/\/$/, "");
 }
 async function getSupplier(request: Request) {
   const url = getUrl(), anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, service = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!anon || !service) throw new Error("Supplier portal is not configured.");
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return { response: NextResponse.json({ error: "Please sign in." }, { status: 401 }) };
   const auth = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: userData, error: authError } = await auth.auth.getUser(token);
