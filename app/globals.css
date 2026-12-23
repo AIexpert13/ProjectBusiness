@@ -65,3 +65,47 @@
 .supplier-accepted-state{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid #d7e7d8;border-radius:4px;background:#f3f8f2;color:#376448;font-size:10px;font-weight:700}
 .supplier-accepted-state p{width:100%;margin:0;color:#718174;font-weight:400;line-height:1.5}
 @media(max-width:600px){.supplier-acceptance{padding:15px}.supplier-acceptance-actions{grid-template-columns:1fr}.supplier-accept-button{width:100%}}
+
+
+/* IntentHarbour revenue management */
+.revenue-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 34px}
+.revenue-stats>div{background:#fff;border:1px solid #e2eae4;border-radius:5px;padding:18px 19px}
+.revenue-stats>div>span{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;color:#71817a}
+.revenue-stats>div>span svg{color:#659989}
+.revenue-stats>div>b{display:block;font:700 27px Manrope,sans-serif;color:#17383a;margin:10px 0 4px}
+.revenue-stats>div>small{font-size:9px;color:#94a19a}
+.revenue-section-heading{display:flex;align-items:end;justify-content:space-between;margin:30px 0 16px}
+.revenue-section-heading h2{font:600 21px Manrope,sans-serif;letter-spacing:-.6px;margin:7px 0 5px}
+.revenue-section-heading p{font-size:11px;color:#7c8c83;margin:0;line-height:1.6}
+.revenue-supplier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.revenue-supplier-card{background:#fff;border:1px solid #e2eae4;border-radius:5px;padding:19px;min-width:0}
+.revenue-supplier-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid #edf0ed}
+.revenue-supplier-head h3{font:700 15px Manrope,sans-serif;margin:0 0 5px;color:#203b35}
+.revenue-supplier-head small{font-size:9px;color:#87958e;overflow-wrap:anywhere}
+.revenue-fee-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+.revenue-fee-fields label{display:flex;flex-direction:column;gap:6px;font-size:9px;font-weight:700;color:#52685e;min-width:0}
+.revenue-fee-fields input,.revenue-fee-fields select{width:100%;min-width:0;padding:10px;border:1px solid #dce6de;border-radius:3px;background:#fbfcfa;color:#263b35;font:11px 'DM Sans',sans-serif}
+.revenue-fee-fields .revenue-notes{grid-column:1/-1}
+.revenue-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #edf0ed;padding-top:13px;margin-top:16px}
+.revenue-card-footer small{font-size:9px;color:#8a9991}
+.revenue-card-footer .admin-primary{width:auto;margin:0;display:inline-flex;align-items:center;gap:7px;padding:10px 12px}
+.revenue-ledger-heading{margin-top:42px}
+.revenue-ledger-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 13px}
+.revenue-ledger-tools .admin-search{flex:1;max-width:360px}
+.revenue-ledger-tools select{padding:10px 12px;border:1px solid #dce6de;background:#fff;color:#365d55;border-radius:3px;font:11px 'DM Sans',sans-serif}
+.revenue-table-wrap{overflow-x:auto;background:#fff;border:1px solid #e2eae4;border-radius:5px}
+.revenue-table{width:100%;border-collapse:collapse;min-width:790px;text-align:left}
+.revenue-table th{padding:13px 14px;background:#f7f9f6;color:#7b8b82;font-size:9px;letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid #e8eee8}
+.revenue-table td{padding:14px;border-bottom:1px solid #edf1ed;color:#50655b;font-size:10px;vertical-align:middle}
+.revenue-table tr:last-child td{border-bottom:0}
+.revenue-table td strong{color:#29473f;font-size:10px}
+.revenue-table td small{display:block;color:#929f97;font-size:9px;margin-top:4px;max-width:220px}
+.revenue-table .revenue-amount{font:700 13px Manrope,sans-serif;color:#203b35;white-space:nowrap}
+.revenue-status{padding:7px 9px;border:1px solid #e2eae4;border-radius:20px;background:#fff;font:700 9px 'DM Sans',sans-serif;color:#6f7e74}
+.revenue-status-pending{background:#fff5df;color:#946b24;border-color:#f0dfb9}
+.revenue-status-invoiced{background:#eaf1fb;color:#4c719d;border-color:#dce6f4}
+.revenue-status-paid{background:#e5f3e9;color:#397b5c;border-color:#d5e9dc}
+.revenue-status-void{background:#f2eeee;color:#8a6b68;border-color:#e8dddd}
+.revenue-footnote{margin-top:15px;padding:13px 15px;border:1px solid #e3eae4;background:#f8faf7;color:#7e8c83;font-size:10px;line-height:1.7;border-radius:4px}
+@media(max-width:900px){.revenue-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.revenue-supplier-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.revenue-stats{gap:8px}.revenue-stats>div{padding:14px}.revenue-stats>div>b{font-size:22px}.revenue-fee-fields{grid-template-columns:1fr}.revenue-fee-fields .revenue-notes{grid-column:auto}.revenue-card-footer{align-items:flex-start;flex-direction:column}.revenue-card-footer .admin-primary{width:100%;justify-content:center}.revenue-ledger-tools{align-items:stretch;flex-direction:column}.revenue-ledger-tools .admin-search{max-width:none}.revenue-ledger-tools select{width:100%}}
