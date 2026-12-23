@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { LogOut, RefreshCw, ClipboardList, Mail, Phone, MapPin } from "lucide-react";
+import { LogOut, RefreshCw, ClipboardList, Mail, Phone, MapPin, Save } from "lucide-react";
 
 type Lead = {
   id: string;
@@ -18,7 +18,8 @@ type Lead = {
   status?: string | null;
   created_at?: string | null;
 };
-type PortalData = { supplier: { company_name: string; contact_name: string }; leads: Lead[] };
+type Tracking = { status: string; supplier_note: string | null; updated_at: string };
+type PortalData = { supplier: { company_name: string; contact_name: string }; leads: Lead[]; tracking: Record<string, Tracking> };
 
 let supabaseClient: SupabaseClient | null = null;
 function getSupabase() {
@@ -44,6 +45,8 @@ export default function SupplierPortalPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [trackingDrafts, setTrackingDrafts] = useState<Record<string, { status: string; note: string }>>({});
+  const [savingLead, setSavingLead] = useState("");
 
   const loadPortal = useCallback(async (token: string) => {
     setLoading(true);
@@ -56,6 +59,7 @@ export default function SupplierPortalPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not load supplier portal.");
       setData(result);
+      setTrackingDrafts(Object.fromEntries((result.leads || []).map((lead: Lead) => [lead.id, { status: result.tracking?.[lead.id]?.status || "received", note: result.tracking?.[lead.id]?.supplier_note || "" }])));
     } catch (err) {
       setData(null);
       setError(err instanceof Error ? err.message : "Could not load supplier portal.");
@@ -106,6 +110,24 @@ export default function SupplierPortalPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveProgress(leadId: string) {
+    const draft = trackingDrafts[leadId] || { status: "received", note: "" };
+    setSavingLead(leadId); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/supplier/portal", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({ lead_id: leadId, status: draft.status, supplier_note: draft.note })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not update lead progress.");
+      setData(current => current ? { ...current, tracking: { ...current.tracking, [leadId]: result.tracking } } : current);
+      setNotice("Lead progress updated.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update lead progress.");
+    } finally { setSavingLead(""); }
   }
 
   async function signOut() {
@@ -160,6 +182,19 @@ export default function SupplierPortalPage() {
           {lead.email && <p><Mail size={14}/> <a href={`mailto:${lead.email}`}>{lead.email}</a></p>}
           {lead.phone && <p><Phone size={14}/> <a href={`tel:${lead.phone}`}>{lead.phone}</a></p>}
           {lead.message && <p className="website-notes">{lead.message}</p>}
+          <div className="supplier-progress" style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid #e8ece9" }}>
+            <strong>Update lead progress</strong>
+            <label className="admin-field" style={{ marginTop: 10 }}>Progress status
+              <select value={trackingDrafts[lead.id]?.status || "received"} onChange={e => setTrackingDrafts(current => ({ ...current, [lead.id]: { ...(current[lead.id] || { status: "received", note: "" }), status: e.target.value } }))}>
+                <option value="received">Received</option><option value="contacted">Contacted customer</option><option value="quotation_sent">Quotation sent</option><option value="won">Won</option><option value="lost">Lost</option>
+              </select>
+            </label>
+            <label className="admin-field">Progress note (optional)
+              <textarea rows={3} maxLength={2000} value={trackingDrafts[lead.id]?.note || ""} onChange={e => setTrackingDrafts(current => ({ ...current, [lead.id]: { ...(current[lead.id] || { status: "received", note: "" }), note: e.target.value } }))} placeholder="Add a brief update for your own records" />
+            </label>
+            <button className="admin-primary" type="button" disabled={savingLead === lead.id} onClick={() => void saveProgress(lead.id)}><Save size={15}/>{savingLead === lead.id ? "Saving…" : "Save progress"}</button>
+            {data?.tracking?.[lead.id] && <small style={{ display: "block", marginTop: 8 }}>Last updated {new Date(data.tracking[lead.id].updated_at).toLocaleString("en-GB")}</small>}
+          </div>
           {lead.created_at && <small>Received {new Date(lead.created_at).toLocaleDateString("en-GB")}</small>}
         </article>)}</div>}
       </section>
