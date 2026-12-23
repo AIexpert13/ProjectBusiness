@@ -55,7 +55,7 @@ export async function PATCH(request: Request) {
       const acceptanceNote = typeof body.acceptance_note === "string" ? body.acceptance_note.trim().slice(0, 2000) : "";
       const { data: lead, error: leadError } = await db.from("leads").select("id").eq("id", leadId).eq("supplier_id", supplier.id).eq("consent_to_share", true).eq("status", "sent_to_supplier").maybeSingle();
       if (leadError || !lead) return NextResponse.json({ error: "This lead is not available to your supplier account." }, { status: 404 });
-      const { data: existing, error: existingError } = await db.from("supplier_lead_tracking").select("supplier_accepted").eq("lead_id", leadId).eq("supplier_id", supplier.id).maybeSingle();
+      const { data: existing, error: existingError } = await db.from("supplier_lead_tracking").select("supplier_accepted,status").eq("lead_id", leadId).eq("supplier_id", supplier.id).maybeSingle();
       if (existingError) throw existingError;
       if (existing?.supplier_accepted) return NextResponse.json({ error: "You have already accepted this lead as genuine and usable." }, { status: 409 });
       const { data: terms, error: termsError } = await db.from("supplier_commercial_terms").select("qualified_lead_fee,currency,billing_status").eq("supplier_id", supplier.id).maybeSingle();
