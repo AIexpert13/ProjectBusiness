@@ -28,7 +28,21 @@ export async function GET(request: Request) {
     const access = await getAdmin(request); if ("response" in access) return access.response;
     const { data, error } = await access.db.from("leads").select(fields).order("created_at", { ascending: false });
     if (error) { console.error("Lead load failed", { code: error.code, message: error.message }); return NextResponse.json({ error: "Could not load leads. Check that the leads SQL setup has been run." }, { status: 500 }); }
-    return NextResponse.json({ leads: data || [] }, { headers: { "Cache-Control": "no-store" } });
+    const leadIds = (data || []).map((lead: { id: string }) => lead.id);
+    let trackingByLead: Record<string, { status: string; supplier_note: string | null; updated_at: string }> = {};
+    if (leadIds.length) {
+      const { data: tracking, error: trackingError } = await access.db
+        .from("supplier_lead_tracking")
+        .select("lead_id,status,supplier_note,updated_at")
+        .in("lead_id", leadIds);
+      if (trackingError) {
+        console.error("Supplier progress load failed", { code: trackingError.code, message: trackingError.message });
+        return NextResponse.json({ error: "Could not load supplier progress. Check the supplier lead tracking setup." }, { status: 500 });
+      }
+      trackingByLead = Object.fromEntries((tracking || []).map((item: { lead_id: string; status: string; supplier_note: string | null; updated_at: string }) => [item.lead_id, { status: item.status, supplier_note: item.supplier_note, updated_at: item.updated_at }]));
+    }
+    const leads = (data || []).map((lead: { id: string }) => ({ ...lead, supplier_progress: trackingByLead[lead.id] || null }));
+    return NextResponse.json({ leads }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { console.error("Lead access failed", error); return NextResponse.json({ error: "Admin access is not configured." }, { status: 503 }); }
 }
 export async function POST(request: Request) {
