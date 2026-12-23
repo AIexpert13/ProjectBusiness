@@ -1,0 +1,129 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { RefreshCw, Save, PoundSterling, ReceiptText, Users, TrendingUp } from "lucide-react";
+
+type Supplier = { id: string; company_name: string; email: string; status: string };
+type Entry = { id: string; supplier_id: string; lead_id: string | null; lead_label: string | null; entry_type: "qualified_lead" | "monthly_fee"; description: string; amount: number; currency: string; period_start: string | null; period_end: string | null; entry_status: "pending" | "invoiced" | "paid" | "void"; created_at: string; updated_at: string };
+type Terms = { id?: string; supplier_id: string; monthly_fee: number; qualified_lead_fee: number; currency: string; billing_start_date: string | null; billing_status: "active" | "paused" | "ended"; billing_notes: string; updated_at?: string };
+type Draft = { monthly_fee: string; qualified_lead_fee: string; billing_start_date: string; billing_status: Terms["billing_status"]; billing_notes: string };
+let client: SupabaseClient | null = null;
+function supabase() {
+  if (!client) {
+    const raw = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!raw || !key) throw new Error("Supabase is not configured.");
+    const url = new URL(raw); url.pathname = url.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+    client = createClient(url.toString().replace(/\/$/, ""), key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  }
+  return client;
+}
+const money = (amount: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(Number(amount || 0));
+const statusLabel: Record<string,string> = { pending: "Pending", invoiced: "Invoiced", paid: "Paid", void: "Void" };
+
+export default function RevenuePage() {
+  const [token,setToken] = useState(""), [email,setEmail] = useState("");
+  const [entries,setEntries] = useState<Entry[]>([]), [terms,setTerms] = useState<Terms[]>([]), [suppliers,setSuppliers] = useState<Supplier[]>([]);
+  const [drafts,setDrafts] = useState<Record<string,Draft>>({});
+  const [loading,setLoading] = useState(true), [saving,setSaving] = useState(""), [error,setError] = useState(""), [notice,setNotice] = useState("");
+  const [filter,setFilter] = useState("all"), [search,setSearch] = useState("");
+  const request = useCallback(async (init: RequestInit = {}) => {
+    const response = await fetch("/api/admin/revenue", { ...init, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(init.headers || {}) }, cache: "no-store" });
+    const result = await response.json(); if (!response.ok) throw new Error(result.error || "Revenue request failed."); return result;
+  }, [token]);
+  const load = useCallback(async () => {
+    if (!token) return;
+    setLoading(true); setError("");
+    try {
+      const data = await request();
+      setEntries(data.entries || []); setTerms(data.terms || []); setSuppliers(data.suppliers || []);
+      const next: Record<string,Draft> = {};
+      for (const s of data.suppliers || []) {
+        const t = (data.terms || []).find((x: Terms) => x.supplier_id === s.id);
+        next[s.id] = { monthly_fee: String(t?.monthly_fee ?? 0), qualified_lead_fee: String(t?.qualified_lead_fee ?? 0), billing_start_date: t?.billing_start_date || "", billing_status: t?.billing_status || "active", billing_notes: t?.billing_notes || "" };
+      }
+      setDrafts(next);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load revenue data."); }
+    finally { setLoading(false); }
+  }, [request,token]);
+  useEffect(() => {
+    let active = true; let subscription: { unsubscribe: () => void } | undefined;
+    try {
+      const c = supabase();
+      c.auth.getSession().then(({data,error:sessionError}) => {
+        if (!active) return;
+        if (sessionError) { setError(sessionError.message); setLoading(false); return; }
+        if (data.session) { setToken(data.session.access_token); setEmail(data.session.user.email || ""); } else setLoading(false);
+      }).catch(e => { if (active) { setError(e instanceof Error ? e.message : "Unable to check session."); setLoading(false); } });
+      const {data:listener} = c.auth.onAuthStateChange((_event,s) => { if (!active) return; setToken(s?.access_token || ""); setEmail(s?.user.email || ""); if (!s) setLoading(false); });
+      subscription = listener.subscription;
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to initialise admin session."); setLoading(false); }
+    return () => { active = false; subscription?.unsubscribe(); };
+  }, []);
+  useEffect(() => { if (token) void load(); }, [token,load]);
+  const supplierName = (id: string) => suppliers.find(s => s.id === id)?.company_name || "Unknown supplier";
+  const activeEntries = entries.filter(e => e.entry_status !== "void");
+  const totals = useMemo(() => ({
+    pending: activeEntries.filter(e => e.entry_status === "pending").reduce((n,e) => n + Number(e.amount),0),
+    invoiced: activeEntries.filter(e => e.entry_status === "invoiced").reduce((n,e) => n + Number(e.amount),0),
+    paid: activeEntries.filter(e => e.entry_status === "paid").reduce((n,e) => n + Number(e.amount),0),
+    recorded: activeEntries.reduce((n,e) => n + Number(e.amount),0)
+  }), [entries]);
+  const visible = entries.filter(e => (filter === "all" || e.entry_status === filter) && (!search.trim() || [supplierName(e.supplier_id),e.description,e.lead_label || "",e.entry_type].join(" ").toLowerCase().includes(search.trim().toLowerCase())));
+  async function saveTerms(supplierId: string) {
+    const d = drafts[supplierId]; if (!d) return;
+    setSaving("terms:"+supplierId); setError(""); setNotice("");
+    try {
+      await request({ method: "PATCH", body: JSON.stringify({ action: "commercial_terms", supplier_id: supplierId, monthly_fee: d.monthly_fee, qualified_lead_fee: d.qualified_lead_fee, billing_start_date: d.billing_start_date, billing_status: d.billing_status, billing_notes: d.billing_notes }) });
+      setNotice("Commercial terms saved for " + supplierName(supplierId) + ".");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save commercial terms."); }
+    finally { setSaving(""); }
+  }
+  async function changeStatus(entry: Entry, status: Entry["entry_status"]) {
+    setSaving("entry:"+entry.id); setError(""); setNotice("");
+    try {
+      await request({ method: "PATCH", body: JSON.stringify({ action: "entry_status", id: entry.id, entry_status: status }) });
+      setEntries(items => items.map(x => x.id === entry.id ? { ...x, entry_status: status, updated_at: new Date().toISOString() } : x));
+      setNotice("Revenue entry status updated.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not update entry."); }
+    finally { setSaving(""); }
+  }
+  if (!token) return <main className="admin-login-shell"><div className="admin-login-card"><div className="admin-brand-mark">ih</div><div className="admin-eyebrow">INTENTHARBOUR HQ</div><h1>Sign in required</h1><p>Sign in to the main admin dashboard first.</p><a className="admin-primary website-login-link" href="/admin">Go to admin sign in</a></div></main>;
+  return <main className="admin-shell">
+    <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / REVENUE MANAGEMENT</small></span></a><div className="admin-user"><span>{email}</span><a className="website-nav-link" href="/admin">HQ dashboard</a><button onClick={async()=>{await supabase().auth.signOut();window.location.href="/admin";}}>Sign out</button></div></header>
+    <section className="admin-content website-content">
+      <div className="admin-page-heading"><div><div className="admin-eyebrow">COMMERCIAL PERFORMANCE</div><h1>Revenue management</h1><p>Manage supplier fees and track qualified-lead charges across your portfolio.</p></div><button className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+      {error && <div className="admin-error admin-banner" role="alert">{error}</div>}{notice && <div className="admin-notice">{notice}</div>}
+      <div className="revenue-stats">
+        <div><span><ReceiptText size={15}/> Pending</span><b>{money(totals.pending)}</b><small>Awaiting invoicing or payment</small></div>
+        <div><span><TrendingUp size={15}/> Invoiced</span><b>{money(totals.invoiced)}</b><small>Invoices issued, not yet paid</small></div>
+        <div><span><PoundSterling size={15}/> Paid</span><b>{money(totals.paid)}</b><small>Payments recorded as received</small></div>
+        <div><span><Users size={15}/> Total recorded</span><b>{money(totals.recorded)}</b><small>Excludes void entries</small></div>
+      </div>
+      <div className="revenue-section-heading"><div><div className="admin-eyebrow">SUPPLIER BILLING</div><h2>Commercial terms</h2><p>Set the monthly website fee and the fee for each supplier-accepted genuine lead.</p></div></div>
+      {loading ? <div className="admin-empty"><RefreshCw className="spin" size={20}/> Loading revenue…</div> : suppliers.length === 0 ? <div className="website-empty"><h2>No suppliers found</h2><p>Add suppliers before setting commercial terms.</p></div> :
+        <div className="revenue-supplier-grid">{suppliers.map(s => {
+          const d = drafts[s.id] || { monthly_fee:"0",qualified_lead_fee:"0",billing_start_date:"",billing_status:"active" as const,billing_notes:"" };
+          const configured = terms.find(t => t.supplier_id === s.id);
+          return <article className="revenue-supplier-card" key={s.id}>
+            <div className="revenue-supplier-head"><div><h3>{s.company_name}</h3><small>{s.email}</small></div><span className={"admin-status "+(d.billing_status==="active"?"status-qualified":"status-closed")}>{configured ? d.billing_status : "Not configured"}</span></div>
+            <div className="revenue-fee-fields">
+              <label>Monthly website fee (£)<input type="number" min="0" step="0.01" value={d.monthly_fee} onChange={e=>setDrafts(x=>({...x,[s.id]:{...d,monthly_fee:e.target.value}}))}/></label>
+              <label>Qualified lead fee (£)<input type="number" min="0" step="0.01" value={d.qualified_lead_fee} onChange={e=>setDrafts(x=>({...x,[s.id]:{...d,qualified_lead_fee:e.target.value}}))}/></label>
+              <label>Billing start date<input type="date" value={d.billing_start_date} onChange={e=>setDrafts(x=>({...x,[s.id]:{...d,billing_start_date:e.target.value}}))}/></label>
+              <label>Billing status<select value={d.billing_status} onChange={e=>setDrafts(x=>({...x,[s.id]:{...d,billing_status:e.target.value as Terms["billing_status"]}}))}><option value="active">Active</option><option value="paused">Paused</option><option value="ended">Ended</option></select></label>
+              <label className="revenue-notes">Billing notes<input value={d.billing_notes} onChange={e=>setDrafts(x=>({...x,[s.id]:{...d,billing_notes:e.target.value}}))} placeholder="Optional internal notes"/></label>
+            </div>
+            <div className="revenue-card-footer"><small>{configured ? "Terms last saved " + new Date(configured.updated_at || "").toLocaleDateString("en-GB") : "No commercial terms saved yet"}</small><button className="admin-primary" disabled={saving==="terms:"+s.id} onClick={()=>void saveTerms(s.id)}><Save size={14}/>{saving==="terms:"+s.id?"Saving…":"Save terms"}</button></div>
+          </article>;
+        })}</div>}
+      <div className="revenue-section-heading revenue-ledger-heading"><div><div className="admin-eyebrow">REVENUE LEDGER</div><h2>Charges and payment status</h2><p>Each accepted qualified lead appears here with its recorded fee. Update the status as it moves through billing.</p></div></div>
+      <div className="revenue-ledger-tools"><div className="admin-search"><input aria-label="Search revenue entries" placeholder="Search supplier or lead" value={search} onChange={e=>setSearch(e.target.value)}/></div><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Filter by payment status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="invoiced">Invoiced</option><option value="paid">Paid</option><option value="void">Void</option></select></div>
+      {loading ? <div className="admin-empty">Loading ledger…</div> : visible.length === 0 ? <div className="website-empty"><h2>No revenue entries found</h2><p>When a supplier accepts a genuine and usable lead, its qualified-lead fee will appear here if active terms are configured.</p></div> :
+        <div className="revenue-table-wrap"><table className="revenue-table"><thead><tr><th>Date</th><th>Supplier</th><th>Charge</th><th>Lead</th><th>Amount</th><th>Status</th></tr></thead><tbody>{visible.map(e=><tr key={e.id}><td>{new Date(e.created_at).toLocaleDateString("en-GB")}</td><td><strong>{supplierName(e.supplier_id)}</strong></td><td>{e.entry_type==="qualified_lead"?"Qualified lead":"Monthly fee"}<small>{e.description}</small></td><td>{e.lead_label || "Monthly billing period"}</td><td className="revenue-amount">{money(e.amount)}</td><td><select className={"revenue-status revenue-status-"+e.entry_status} value={e.entry_status} disabled={saving==="entry:"+e.id} onChange={ev=>void changeStatus(e,ev.target.value as Entry["entry_status"])}>{Object.entries(statusLabel).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></td></tr>)}</tbody></table></div>}
+      <div className="revenue-footnote">A pending entry is a recorded charge, not proof of payment. Mark it invoiced when billed and paid only after payment is received. Monthly fees are configured above; this dashboard does not automatically collect payments or issue invoices.</div>
+    </section>
+    <footer className="admin-footer"><span>IntentHarbour HQ</span><span>Revenue management</span></footer>
+  </main>;
+}
