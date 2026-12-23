@@ -27,8 +27,8 @@ export default function RevenuePage() {
   const [drafts,setDrafts] = useState<Record<string,Draft>>({});
   const [loading,setLoading] = useState(true), [saving,setSaving] = useState(""), [error,setError] = useState(""), [notice,setNotice] = useState("");
   const [filter,setFilter] = useState("all"), [search,setSearch] = useState("");
-  const request = useCallback(async (init: RequestInit = {}) => {
-    const response = await fetch("/api/admin/revenue", { ...init, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(init.headers || {}) }, cache: "no-store" });
+  const request = useCallback(async (init: RequestInit = {}, endpoint = "/api/admin/revenue") => {
+    const response = await fetch(endpoint, { ...init, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(init.headers || {}) }, cache: "no-store" });
     const raw = await response.text();
     let result: any = {};
     if (raw) {
@@ -90,7 +90,7 @@ export default function RevenuePage() {
   async function generateMonthlyFees() {
     setSaving("monthly"); setError(""); setNotice("");
     try {
-      const result = await request({ method: "POST", body: JSON.stringify({ action: "generate_monthly_fees" }) });
+      const result = await request({ method: "POST", body: JSON.stringify({ action: "generate_monthly_fees" }) }, "/api/admin/monthly-revenue");
       setNotice(result.created
         ? result.created + " monthly fee entr" + (result.created === 1 ? "y" : "ies") + " created. " + result.skipped + " already existed and were skipped."
         : "No new monthly fee entries were needed. " + result.skipped + " existing entries were skipped.");
