@@ -63,6 +63,14 @@ export async function PATCH(request: Request) {
     const access = await getAdmin(request); if ("response" in access) return access.response;
     const b = await request.json(), id = typeof b.id === "string" ? b.id : "";
     if (!id || !statuses.includes(b.status)) return NextResponse.json({ error: "A lead and valid status are required." }, { status: 400 });
+    if (b.status === "sent_to_supplier") {
+      const { data: lead, error: leadError } = await access.db.from("leads").select("id,supplier_id,consent_to_share").eq("id", id).maybeSingle();
+      if (leadError || !lead) return NextResponse.json({ error: "Could not verify this lead before sharing." }, { status: 404 });
+      if (!lead.supplier_id) return NextResponse.json({ error: "Assign an active supplier before sending this lead." }, { status: 400 });
+      if (!lead.consent_to_share) return NextResponse.json({ error: "Customer sharing consent is required before sending this lead." }, { status: 403 });
+      const { data: supplier, error: supplierError } = await access.db.from("suppliers").select("id,status").eq("id", lead.supplier_id).maybeSingle();
+      if (supplierError || !supplier || supplier.status !== "active") return NextResponse.json({ error: "The assigned supplier is not active." }, { status: 400 });
+    }
     const changes: Record<string, unknown> = { status: b.status, updated_at: new Date().toISOString() };
     if (b.supplier_name !== undefined) changes.supplier_name = typeof b.supplier_name === "string" ? b.supplier_name.trim().slice(0,160) || null : null;
     if (b.supplier_id !== undefined) changes.supplier_id = typeof b.supplier_id === "string" && b.supplier_id ? b.supplier_id : null;
