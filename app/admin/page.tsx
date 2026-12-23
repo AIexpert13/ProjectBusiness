@@ -14,7 +14,15 @@ const statusLabels: Record<Status, string> = { new: "New", contacted: "Contacted
 let supabaseClient: SupabaseClient | null = null;
 function getSupabase() {
   if (!supabaseClient) {
-    supabaseClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!rawUrl || !anonKey) throw new Error("Supabase is not configured. Check the public Supabase URL and anon key in Vercel.");
+    const parsedUrl = new URL(rawUrl);
+    parsedUrl.pathname = parsedUrl.pathname.replace(/(?:\\/rest\\/v1)+\\/?$/, "").replace(/\\/+$/, "");
+    const supabaseUrl = parsedUrl.toString().replace(/\\/$/, "");
+    supabaseClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
   }
   return supabaseClient;
 }
