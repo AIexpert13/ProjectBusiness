@@ -182,19 +182,27 @@ export default function SupplierPortalPage() {
           {lead.email && <p><Mail size={14}/> <a href={`mailto:${lead.email}`}>{lead.email}</a></p>}
           {lead.phone && <p><Phone size={14}/> <a href={`tel:${lead.phone}`}>{lead.phone}</a></p>}
           {lead.message && <p className="website-notes">{lead.message}</p>}
-          <div className="supplier-progress" style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid #e8ece9" }}>
-            <strong>Update lead progress</strong>
-            <label className="admin-field" style={{ marginTop: 10 }}>Progress status
-              <select value={trackingDrafts[lead.id]?.status || "received"} onChange={e => setTrackingDrafts(current => ({ ...current, [lead.id]: { ...(current[lead.id] || { status: "received", note: "" }), status: e.target.value } }))}>
-                <option value="received">Received</option><option value="contacted">Contacted customer</option><option value="quotation_sent">Quotation sent</option><option value="won">Won</option><option value="lost">Lost</option>
-              </select>
-            </label>
-            <label className="admin-field">Progress note (optional)
-              <textarea rows={3} maxLength={2000} value={trackingDrafts[lead.id]?.note || ""} onChange={e => setTrackingDrafts(current => ({ ...current, [lead.id]: { ...(current[lead.id] || { status: "received", note: "" }), note: e.target.value } }))} placeholder="Add a brief update for your own records" />
-            </label>
-            <button className="admin-primary" type="button" disabled={savingLead === lead.id} onClick={() => void saveProgress(lead.id)}><Save size={15}/>{savingLead === lead.id ? "Saving…" : "Save progress"}</button>
-            {data?.tracking?.[lead.id] && <small style={{ display: "block", marginTop: 8 }}>Last updated {new Date(data.tracking[lead.id].updated_at).toLocaleString("en-GB")}</small>}
-          </div>
+          <section className="supplier-progress">
+            <div className="supplier-progress-heading">
+              <div><span className="supplier-progress-kicker">ENQUIRY FOLLOW-UP</span><h3>Update lead progress</h3><p>Keep IntentHarbour informed as you work on this enquiry.</p></div>
+              <span className="supplier-progress-icon"><Save size={17}/></span>
+            </div>
+            <div className="supplier-progress-fields">
+              <label className="supplier-progress-field">Current stage
+                <select value={trackingDrafts[lead.id]?.status || "received"} onChange={e => setTrackingDrafts(current => ({ ...current, [lead.id]: { ...(current[lead.id] || { status: "received", note: "" }), status: e.target.value } }))}>
+                  <option value="received">Received</option><option value="contacted">Contacted customer</option><option value="quotation_sent">Quotation sent</option><option value="won">Won</option><option value="lost">Lost</option>
+                </select>
+              </label>
+              <label className="supplier-progress-field">Update note <span>Optional</span>
+                <textarea rows={3} maxLength={2000} value={trackingDrafts[lead.id]?.note || ""} onChange={e => setTrackingDrafts(current => ({ ...current, [lead.id]: { ...(current[lead.id] || { status: "received", note: "" }), note: e.target.value } }))} placeholder="For example: Spoke to the customer and arranged a site visit." />
+                <small>{(trackingDrafts[lead.id]?.note || "").length}/2,000 characters</small>
+              </label>
+            </div>
+            <div className="supplier-progress-actions">
+              {data?.tracking?.[lead.id] && <small className="supplier-progress-updated">Last saved {new Date(data.tracking[lead.id].updated_at).toLocaleString("en-GB")}</small>}
+              <button className="supplier-save-button" type="button" disabled={savingLead === lead.id} onClick={() => void saveProgress(lead.id)}><Save size={15}/>{savingLead === lead.id ? "Saving update…" : "Save update"}</button>
+            </div>
+          </section>
           {lead.created_at && <small>Received {new Date(lead.created_at).toLocaleDateString("en-GB")}</small>}
         </article>)}</div>}
       </section>
