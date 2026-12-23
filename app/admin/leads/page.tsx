@@ -8,12 +8,12 @@ type Website = { id: string; name: string };
 type Lead = {
   id: string; website_id: string | null; customer_name: string; business_name: string | null; email: string;
   phone: string | null; service_required: string; location: string | null; message: string; source: string;
-  status: "new" | "contacted" | "qualified" | "sent_to_supplier" | "won" | "lost";
+  status: "new" | "reviewing" | "contacted" | "qualified" | "assigned" | "sent_to_supplier" | "converted" | "won" | "rejected" | "duplicate" | "lost";
   supplier_name: string | null; estimated_value: number | null; consent_to_share: boolean; created_at: string;
 };
 type Draft = { website_id: string; customer_name: string; business_name: string; email: string; phone: string; service_required: string; location: string; message: string; estimated_value: string };
 const empty: Draft = { website_id: "", customer_name: "", business_name: "", email: "", phone: "", service_required: "", location: "", message: "", estimated_value: "" };
-const labels: Record<Lead["status"], string> = { new: "New", contacted: "Contacted", qualified: "Qualified", sent_to_supplier: "Sent to supplier", won: "Won", lost: "Lost" };
+const labels: Record<Lead["status"], string> = { new: "New", reviewing: "Reviewing", contacted: "Contacted", qualified: "Qualified", assigned: "Assigned", sent_to_supplier: "Sent to supplier", converted: "Converted", won: "Won", rejected: "Rejected", duplicate: "Duplicate", lost: "Lost" };
 let client: SupabaseClient | null = null;
 function supabase() {
   if (!client) {
