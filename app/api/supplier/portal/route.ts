@@ -51,7 +51,7 @@ export async function GET(request: Request) {
 
     const { data: leads, error: leadsError } = await db
       .from("leads")
-      .select("id,customer_name,business_name,email,phone,service_required,job_description,location,postcode,message,status,created_at,website_id")
+      .select("*")
       .eq("supplier_id", supplier.id)
       .eq("consent_to_share", true)
       .order("created_at", { ascending: false });
