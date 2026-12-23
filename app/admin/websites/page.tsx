@@ -102,7 +102,7 @@ export default function WebsiteManagementPage() {
   if (!token) return <main className="admin-login-shell"><div className="admin-login-card"><div className="admin-brand-mark">ih</div><div className="admin-eyebrow">INTENTHARBOUR HQ</div><h1>Sign in required</h1><p>Sign in to the main admin dashboard first, then open Website Management.</p><a className="admin-primary website-login-link" href="/admin">Go to admin sign in</a></div></main>;
 
   return <main className="admin-shell">
-    <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / WEBSITE PORTFOLIO</small></span></a><div className="admin-user"><span>{email}</span><a className="website-nav-link" href="/admin">Enquiries</a><button onClick={signOut}>Sign out</button></div></header>
+    <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / WEBSITE PORTFOLIO</small></span></a><div className="admin-user"><span>{email}</span><a className="website-nav-link" href="/admin">Enquiries</a><a className="website-nav-link" href="/admin/leads">Leads</a><button onClick={signOut}>Sign out</button></div></header>
     <section className="admin-content website-content">
       <div className="admin-page-heading"><div><div className="admin-eyebrow">PORTFOLIO MANAGEMENT</div><h1>Your websites</h1><p>Keep every niche website, target market and launch status organised in one place.</p></div><button className="admin-primary website-add-button" onClick={startNew}><Plus size={16}/> Add website</button></div>
       <div className="admin-stats website-stats">
