@@ -22,7 +22,7 @@ async function getAdmin(request: Request) {
   if (error || !data.user?.email || !allowed.includes(data.user.email.toLowerCase())) return { response: NextResponse.json({ error: "You are not authorised." }, { status: 403 }) };
   return { db: createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) };
 }
-const fields = "id,website_id,customer_name,business_name,email,phone,service_required,location,message,source,status,supplier_name,estimated_value,consent_to_share,created_at,updated_at";
+const fields = "id,website_id,customer_name,business_name,email,phone,service_required,location,message,source,status,supplier_name,supplier_id,estimated_value,consent_to_share,created_at,updated_at";
 export async function GET(request: Request) {
   try {
     const access = await getAdmin(request); if ("response" in access) return access.response;
@@ -65,6 +65,7 @@ export async function PATCH(request: Request) {
     if (!id || !statuses.includes(b.status)) return NextResponse.json({ error: "A lead and valid status are required." }, { status: 400 });
     const changes: Record<string, unknown> = { status: b.status, updated_at: new Date().toISOString() };
     if (b.supplier_name !== undefined) changes.supplier_name = typeof b.supplier_name === "string" ? b.supplier_name.trim().slice(0,160) || null : null;
+    if (b.supplier_id !== undefined) changes.supplier_id = typeof b.supplier_id === "string" && b.supplier_id ? b.supplier_id : null;
     if (b.estimated_value !== undefined) {
       const value = b.estimated_value === "" || b.estimated_value === null ? null : Number(b.estimated_value);
       if (value !== null && (!Number.isFinite(value) || value < 0)) return NextResponse.json({ error: "Estimated value must be non-negative." }, { status: 400 });
