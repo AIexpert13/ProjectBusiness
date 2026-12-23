@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
-const statuses = ["new", "contacted", "qualified", "sent_to_supplier", "won", "lost"];
+const statuses = ["new", "reviewing", "contacted", "qualified", "assigned", "sent_to_supplier", "converted", "won", "rejected", "duplicate", "lost"];
 function getUrl() {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!raw) throw new Error("Supabase URL is not configured");
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     if (!customer_name || !/^\S+@\S+\.\S+$/.test(email) || !service_required) return NextResponse.json({ error: "Customer name, valid email and service required are required." }, { status: 400 });
     const record = {
       website_id: typeof b.website_id === "string" && b.website_id ? b.website_id : null,
-      customer_name, email, service_required,
+      customer_name, email, service_required, job_description: service_required,
       business_name: typeof b.business_name === "string" ? b.business_name.trim().slice(0,160) || null : null,
       phone: typeof b.phone === "string" ? b.phone.trim().slice(0,40) || null : null,
       location: typeof b.location === "string" ? b.location.trim().slice(0,160) || null : null,
