@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     const record = {
       website_id: typeof body.website_id === "string" && body.website_id ? body.website_id : null,
-      customer_name, email, service_required, consent_to_share: true,
+      customer_name, email, service_required, job_description: service_required, consent_to_share: true,
       business_name: typeof body.business_name === "string" ? body.business_name.trim().slice(0,160) || null : null,
       phone: typeof body.phone === "string" ? body.phone.trim().slice(0,40) || null : null,
       location: typeof body.location === "string" ? body.location.trim().slice(0,160) || null : null,
