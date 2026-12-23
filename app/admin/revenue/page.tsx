@@ -80,6 +80,17 @@ export default function RevenuePage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save commercial terms."); }
     finally { setSaving(""); }
   }
+  async function generateMonthlyFees() {
+    setSaving("monthly"); setError(""); setNotice("");
+    try {
+      const result = await request({ method: "POST", body: JSON.stringify({ action: "generate_monthly_fees" }) });
+      setNotice(result.created
+        ? result.created + " monthly fee entr" + (result.created === 1 ? "y" : "ies") + " created. " + result.skipped + " already existed and were skipped."
+        : "No new monthly fee entries were needed. " + result.skipped + " existing entries were skipped.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not generate monthly fees."); }
+    finally { setSaving(""); }
+  }
   async function changeStatus(entry: Entry, status: Entry["entry_status"]) {
     setSaving("entry:"+entry.id); setError(""); setNotice("");
     try {
@@ -93,7 +104,7 @@ export default function RevenuePage() {
   return <main className="admin-shell">
     <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / REVENUE MANAGEMENT</small></span></a><div className="admin-user"><span>{email}</span><a className="website-nav-link" href="/admin">HQ dashboard</a><button onClick={async()=>{await supabase().auth.signOut();window.location.href="/admin";}}>Sign out</button></div></header>
     <section className="admin-content website-content">
-      <div className="admin-page-heading"><div><div className="admin-eyebrow">COMMERCIAL PERFORMANCE</div><h1>Revenue management</h1><p>Manage supplier fees and track qualified-lead charges across your portfolio.</p></div><button className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+      <div className="admin-page-heading"><div><div className="admin-eyebrow">COMMERCIAL PERFORMANCE</div><h1>Revenue management</h1><p>Manage supplier fees and track qualified-lead charges across your portfolio.</p></div><div className="revenue-heading-actions"><button className="admin-refresh" onClick={()=>void generateMonthlyFees()} disabled={!!saving || loading}><PoundSterling size={15}/>{saving==="monthly"?"Generating…":"Generate this month's fees"}</button><button className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div></div>
       {error && <div className="admin-error admin-banner" role="alert">{error}</div>}{notice && <div className="admin-notice">{notice}</div>}
       <div className="revenue-stats">
         <div><span><ReceiptText size={15}/> Pending</span><b>{money(totals.pending)}</b><small>Awaiting invoicing or payment</small></div>
@@ -122,7 +133,7 @@ export default function RevenuePage() {
       <div className="revenue-ledger-tools"><div className="admin-search"><input aria-label="Search revenue entries" placeholder="Search supplier or lead" value={search} onChange={e=>setSearch(e.target.value)}/></div><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Filter by payment status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="invoiced">Invoiced</option><option value="paid">Paid</option><option value="void">Void</option></select></div>
       {loading ? <div className="admin-empty">Loading ledger…</div> : visible.length === 0 ? <div className="website-empty"><h2>No revenue entries found</h2><p>When a supplier accepts a genuine and usable lead, its qualified-lead fee will appear here if active terms are configured.</p></div> :
         <div className="revenue-table-wrap"><table className="revenue-table"><thead><tr><th>Date</th><th>Supplier</th><th>Charge</th><th>Lead</th><th>Amount</th><th>Status</th></tr></thead><tbody>{visible.map(e=><tr key={e.id}><td>{new Date(e.created_at).toLocaleDateString("en-GB")}</td><td><strong>{supplierName(e.supplier_id)}</strong></td><td>{e.entry_type==="qualified_lead"?"Qualified lead":"Monthly fee"}<small>{e.description}</small></td><td>{e.lead_label || "Monthly billing period"}</td><td className="revenue-amount">{money(e.amount)}</td><td><select className={"revenue-status revenue-status-"+e.entry_status} value={e.entry_status} disabled={saving==="entry:"+e.id} onChange={ev=>void changeStatus(e,ev.target.value as Entry["entry_status"])}>{Object.entries(statusLabel).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></td></tr>)}</tbody></table></div>}
-      <div className="revenue-footnote">A pending entry is a recorded charge, not proof of payment. Mark it invoiced when billed and paid only after payment is received. Monthly fees are configured above; this dashboard does not automatically collect payments or issue invoices.</div>
+      <div className="revenue-footnote">Monthly fee entries are generated automatically each day for suppliers with active billing terms, a billing start date reached, and a fee above £0. The generation is duplicate-protected, so each supplier receives at most one monthly entry per calendar month. You can also use “Generate this month's fees” to run it immediately. Entries are pending charges, not proof of payment. This dashboard does not automatically collect payments or issue invoices.</div>
     </section>
     <footer className="admin-footer"><span>IntentHarbour HQ</span><span>Revenue management</span></footer>
   </main>;
