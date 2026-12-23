@@ -47,7 +47,7 @@ export async function POST(request:Request) {
     const record={company_name,contact_name,email,phone:typeof b.phone==="string"?b.phone.trim().slice(0,50)||null:null,website_url:typeof b.website_url==="string"?b.website_url.trim().slice(0,300)||null:null,services:typeof b.services==="string"?b.services.trim().slice(0,2000):"",locations:typeof b.locations==="string"?b.locations.trim().slice(0,2000):"",status:validStatus(b.status)?b.status:"prospect",notes:typeof b.notes==="string"?b.notes.trim().slice(0,5000):""};
     const {data,error}=await a.db.from("suppliers").insert(record).select(fields).single();
     if(error){console.error(error);return NextResponse.json({error:"Could not save supplier."},{status:500});}
-    const ids=Array.isArray(b.website_ids)?[...new Set(b.website_ids.filter((x:unknown)=>typeof x==="string"))]:[];
+    const ids: string[] = Array.isArray(b.website_ids) ? [...new Set<string>((b.website_ids as unknown[]).filter((x): x is string => typeof x === "string"))] : [];
     if(ids.length){const {error:linkError}=await a.db.from("supplier_websites").insert(ids.map((website_id:string)=>({supplier_id:data.id,website_id})));if(linkError){await a.db.from("suppliers").delete().eq("id",data.id);console.error(linkError);return NextResponse.json({error:"Supplier saved, but website links could not be created. Check the selected websites."},{status:500});}}
     return NextResponse.json({supplier:data},{status:201});
   } catch(e){console.error(e);return NextResponse.json({error:"Could not save supplier."},{status:500});}
@@ -63,7 +63,7 @@ export async function PATCH(request:Request) {
     const changes={company_name,contact_name,email,phone:typeof b.phone==="string"?b.phone.trim().slice(0,50)||null:null,website_url:typeof b.website_url==="string"?b.website_url.trim().slice(0,300)||null:null,services:typeof b.services==="string"?b.services.trim().slice(0,2000):"",locations:typeof b.locations==="string"?b.locations.trim().slice(0,2000):"",status:b.status,notes:typeof b.notes==="string"?b.notes.trim().slice(0,5000):"",updated_at:new Date().toISOString()};
     const {data,error}=await a.db.from("suppliers").update(changes).eq("id",id).select(fields).single();
     if(error){console.error(error);return NextResponse.json({error:"Could not update supplier."},{status:500});}
-    const ids=Array.isArray(b.website_ids)?[...new Set(b.website_ids.filter((x:unknown)=>typeof x==="string"))]:[];
+    const ids: string[] = Array.isArray(b.website_ids) ? [...new Set<string>((b.website_ids as unknown[]).filter((x): x is string => typeof x === "string"))] : [];
     const {error:deleteError}=await a.db.from("supplier_websites").delete().eq("supplier_id",id);
     if(deleteError)return NextResponse.json({error:"Supplier updated, but website links could not be refreshed."},{status:500});
     if(ids.length){const {error:insertError}=await a.db.from("supplier_websites").insert(ids.map((website_id:string)=>({supplier_id:id,website_id})));if(insertError)return NextResponse.json({error:"Supplier updated, but one or more website links could not be saved."},{status:500});}
