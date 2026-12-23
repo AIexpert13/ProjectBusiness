@@ -109,3 +109,7 @@
 .revenue-footnote{margin-top:15px;padding:13px 15px;border:1px solid #e3eae4;background:#f8faf7;color:#7e8c83;font-size:10px;line-height:1.7;border-radius:4px}
 @media(max-width:900px){.revenue-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.revenue-supplier-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.revenue-stats{gap:8px}.revenue-stats>div{padding:14px}.revenue-stats>div>b{font-size:22px}.revenue-fee-fields{grid-template-columns:1fr}.revenue-fee-fields .revenue-notes{grid-column:auto}.revenue-card-footer{align-items:flex-start;flex-direction:column}.revenue-card-footer .admin-primary{width:100%;justify-content:center}.revenue-ledger-tools{align-items:stretch;flex-direction:column}.revenue-ledger-tools .admin-search{max-width:none}.revenue-ledger-tools select{width:100%}}
+
+
+.revenue-heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:640px){.revenue-heading-actions{width:100%}.revenue-heading-actions button{flex:1;justify-content:center}}
