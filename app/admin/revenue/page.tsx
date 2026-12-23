@@ -24,7 +24,8 @@ const statusLabel: Record<string,string> = { pending: "Pending", invoiced: "Invo
 
 export default function RevenuePage() {
   const [token,setToken] = useState(""), [email,setEmail] = useState("");
-  const [entries,setEntries] = useState<Entry[]>([]), [terms,setTerms] = useState<Terms[]>([]), [suppliers,setSuppliers] = useState<Supplier[]>([]);\n  const [invoices,setInvoices] = useState<Invoice[]>([]), [invoiceSupplier,setInvoiceSupplier] = useState(""), [invoiceDueDate,setInvoiceDueDate] = useState("");
+  const [entries,setEntries] = useState<Entry[]>([]), [terms,setTerms] = useState<Terms[]>([]), [suppliers,setSuppliers] = useState<Supplier[]>([]);
+  const [invoices,setInvoices] = useState<Invoice[]>([]), [invoiceSupplier,setInvoiceSupplier] = useState(""), [invoiceDueDate,setInvoiceDueDate] = useState("");
   const [drafts,setDrafts] = useState<Record<string,Draft>>({});
   const [loading,setLoading] = useState(true), [saving,setSaving] = useState(""), [error,setError] = useState(""), [notice,setNotice] = useState("");
   const [filter,setFilter] = useState("all"), [search,setSearch] = useState("");
