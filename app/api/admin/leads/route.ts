@@ -1,0 +1,77 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export const dynamic = "force-dynamic";
+const statuses = ["new", "contacted", "qualified", "sent_to_supplier", "won", "lost"];
+function getUrl() {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) throw new Error("Supabase URL is not configured");
+  const url = new URL(raw);
+  url.pathname = url.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+  return url.toString().replace(/\/$/, "");
+}
+async function getAdmin(request: Request) {
+  const url = getUrl(), anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const allowed = (process.env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (!anonKey || !serviceKey || !allowed.length) throw new Error("Admin access is not configured");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return { response: NextResponse.json({ error: "Please sign in." }, { status: 401 }) };
+  const verifier = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await verifier.auth.getUser(token);
+  if (error || !data.user?.email || !allowed.includes(data.user.email.toLowerCase())) return { response: NextResponse.json({ error: "You are not authorised." }, { status: 403 }) };
+  return { db: createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) };
+}
+const fields = "id,website_id,customer_name,business_name,email,phone,service_required,location,message,source,status,supplier_name,estimated_value,consent_to_share,created_at,updated_at";
+export async function GET(request: Request) {
+  try {
+    const access = await getAdmin(request); if ("response" in access) return access.response;
+    const { data, error } = await access.db.from("leads").select(fields).order("created_at", { ascending: false });
+    if (error) { console.error("Lead load failed", { code: error.code, message: error.message }); return NextResponse.json({ error: "Could not load leads. Check that the leads SQL setup has been run." }, { status: 500 }); }
+    return NextResponse.json({ leads: data || [] }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) { console.error("Lead access failed", error); return NextResponse.json({ error: "Admin access is not configured." }, { status: 503 }); }
+}
+export async function POST(request: Request) {
+  try {
+    const access = await getAdmin(request); if ("response" in access) return access.response;
+    const b = await request.json();
+    const customer_name = typeof b.customer_name === "string" ? b.customer_name.trim().slice(0,120) : "";
+    const email = typeof b.email === "string" ? b.email.trim().slice(0,254).toLowerCase() : "";
+    const service_required = typeof b.service_required === "string" ? b.service_required.trim().slice(0,200) : "";
+    if (!customer_name || !/^\S+@\S+\.\S+$/.test(email) || !service_required) return NextResponse.json({ error: "Customer name, valid email and service required are required." }, { status: 400 });
+    const record = {
+      website_id: typeof b.website_id === "string" && b.website_id ? b.website_id : null,
+      customer_name, email, service_required,
+      business_name: typeof b.business_name === "string" ? b.business_name.trim().slice(0,160) || null : null,
+      phone: typeof b.phone === "string" ? b.phone.trim().slice(0,40) || null : null,
+      location: typeof b.location === "string" ? b.location.trim().slice(0,160) || null : null,
+      message: typeof b.message === "string" ? b.message.trim().slice(0,5000) : "",
+      source: "manual",
+      status: statuses.includes(b.status) ? b.status : "new",
+      supplier_name: typeof b.supplier_name === "string" ? b.supplier_name.trim().slice(0,160) || null : null,
+      estimated_value: b.estimated_value === "" || b.estimated_value == null ? null : Number(b.estimated_value),
+      consent_to_share: b.consent_to_share === true
+    };
+    if (record.estimated_value !== null && (!Number.isFinite(record.estimated_value) || record.estimated_value < 0)) return NextResponse.json({ error: "Estimated value must be a valid non-negative amount." }, { status: 400 });
+    const { data, error } = await access.db.from("leads").insert(record).select(fields).single();
+    if (error) { console.error("Manual lead create failed", { code: error.code, message: error.message }); return NextResponse.json({ error: "Could not save lead. Check the database setup and selected website." }, { status: 500 }); }
+    return NextResponse.json({ lead: data }, { status: 201 });
+  } catch (error) { console.error("Manual lead create failed", error); return NextResponse.json({ error: "Could not save lead." }, { status: 500 }); }
+}
+export async function PATCH(request: Request) {
+  try {
+    const access = await getAdmin(request); if ("response" in access) return access.response;
+    const b = await request.json(), id = typeof b.id === "string" ? b.id : "";
+    if (!id || !statuses.includes(b.status)) return NextResponse.json({ error: "A lead and valid status are required." }, { status: 400 });
+    const changes: Record<string, unknown> = { status: b.status, updated_at: new Date().toISOString() };
+    if (b.supplier_name !== undefined) changes.supplier_name = typeof b.supplier_name === "string" ? b.supplier_name.trim().slice(0,160) || null : null;
+    if (b.estimated_value !== undefined) {
+      const value = b.estimated_value === "" || b.estimated_value === null ? null : Number(b.estimated_value);
+      if (value !== null && (!Number.isFinite(value) || value < 0)) return NextResponse.json({ error: "Estimated value must be non-negative." }, { status: 400 });
+      changes.estimated_value = value;
+    }
+    const { data, error } = await access.db.from("leads").update(changes).eq("id", id).select(fields).single();
+    if (error) { console.error("Lead update failed", { code: error.code, message: error.message }); return NextResponse.json({ error: "Could not update lead." }, { status: 500 }); }
+    return NextResponse.json({ lead: data });
+  } catch (error) { console.error("Lead update failed", error); return NextResponse.json({ error: "Could not update lead." }, { status: 500 }); }
+}
