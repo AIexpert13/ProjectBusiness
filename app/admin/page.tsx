@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { ArrowLeft, Building2, CheckCircle2, Clock3, Filter, LogOut, Mail, MessageSquare, Phone, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, Building2, CheckCircle2, Clock3, Filter, LogOut, Mail, MessageSquare, Phone, RefreshCw, Search, ShieldCheck, X, Eye, EyeOff } from "lucide-react";
 
 type Enquiry = {
   id: string; contact_name: string; business_name: string; email: string; phone: string | null;
@@ -34,6 +34,7 @@ export default function AdminPage() {
   const [session, setSession] = useState<{ access_token: string; user: { email?: string } } | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | Status>("all");
@@ -112,7 +113,7 @@ export default function AdminPage() {
       <div className="admin-brand-mark">ih</div><div className="admin-eyebrow">INTENTHARBOUR HQ</div>
       <h1>Admin sign in</h1><p>Sign in with your authorised IntentHarbour administrator account.</p>
       <label htmlFor="admin-email">Email address</label><input id="admin-email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@yourbusiness.co.uk"/>
-      <label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/>
+      <label htmlFor="admin-password">Password</label><div className="admin-password-wrap"><input id="admin-password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/><button type="button" className="admin-password-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}<span>{showPassword ? "Hide" : "Show"}</span></button></div>
       {error && <div className="admin-error" role="alert">{error}</div>}
       <button className="admin-primary" disabled={busy}>{busy ? "Signing in…" : "Sign in securely"}</button>
       <small><ShieldCheck size={14}/> Access is restricted to approved administrator email addresses.</small>
