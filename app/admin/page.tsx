@@ -17,7 +17,6 @@ function supabase() {
 }
 export default function AdminPage() {
   const [session,setSession]=useState<{token:string;email:string}|null>(null);
-  const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
   const [counts,setCounts]=useState<Counts>({websites:0,activeWebsites:0,leads:0,newLeads:0,suppliers:0,activeSuppliers:0,enquiries:0,newEnquiries:0});
   const [loading,setLoading]=useState(true); const [busy,setBusy]=useState(false); const [error,setError]=useState("");
   const load=useCallback(async(token:string)=>{
@@ -45,9 +44,9 @@ export default function AdminPage() {
     const {data:listener}=c.auth.onAuthStateChange((_event,s)=>{if(s){setSession({token:s.access_token,email:s.user.email||""});void load(s.access_token);}else{setSession(null);setLoading(false);}});
     return ()=>listener.subscription.unsubscribe();
   },[load]);
-  async function signIn(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");const {error}=await supabase().auth.signInWithPassword({email:email.trim(),password});if(error)setError(error.message);setBusy(false);}
+  async function signIn(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");try{const form=new FormData(e.currentTarget);const email=String(form.get("email")||"").trim();const password=String(form.get("password")||"");const {error}=await supabase().auth.signInWithPassword({email,password});if(error)setError(error.message);}catch(err){setError(err instanceof Error?err.message:"Unable to sign in.");}finally{setBusy(false);}}
   async function signOut(){await supabase().auth.signOut();}
-  if(!session)return <main className="admin-login-shell"><a href="/" className="admin-back">← Back to IntentHarbour</a><form className="admin-login-card" onSubmit={signIn}><div className="admin-brand-mark">ih</div><div className="admin-eyebrow">INTENTHARBOUR HQ</div><h1>Admin sign in</h1><p>Sign in with your authorised administrator account.</p><label htmlFor="admin-email">Email address</label><input id="admin-email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/><label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/>{error&&<div className="admin-error" role="alert">{error}</div>}<button className="admin-primary" disabled={busy}>{busy?"Signing in…":"Sign in securely"}</button><small><ShieldCheck size={14}/> Restricted administrator access.</small></form></main>;
+  if(!session)return <main className="admin-login-shell"><a href="/" className="admin-back">← Back to IntentHarbour</a><form className="admin-login-card" onSubmit={signIn}><div className="admin-brand-mark">ih</div><div className="admin-eyebrow">INTENTHARBOUR HQ</div><h1>Admin sign in</h1><p>Sign in with your authorised administrator account.</p><label htmlFor="admin-email">Email address</label><input id="admin-email" name="email" type="email" autoComplete="username" required/><label htmlFor="admin-password">Password</label><input id="admin-password" name="password" type="password" autoComplete="current-password" required/>{error&&<div className="admin-error" role="alert">{error}</div>}<button className="admin-primary" disabled={busy}>{busy?"Signing in…":"Sign in securely"}</button><small><ShieldCheck size={14}/> Restricted administrator access.</small></form></main>;
   const sections=[
     {title:"Websites",description:"Manage your niche website portfolio, target markets and launch status.",href:"/admin/websites",count:counts.websites,detail:counts.activeWebsites+" active",icon:<Globe2 size={21}/>},
     {title:"Leads",description:"Review customer enquiries, update lead status and assign suppliers.",href:"/admin/leads",count:counts.leads,detail:counts.newLeads+" new to review",icon:<Building2 size={21}/>},
