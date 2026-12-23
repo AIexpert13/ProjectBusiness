@@ -1,0 +1,102 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export const dynamic = "force-dynamic";
+
+function getUrl() {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) throw new Error("Supabase URL is not configured.");
+  const url = new URL(raw);
+  url.pathname = url.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+  return url.toString().replace(/\/$/, "");
+}
+
+async function getAdmin(request: Request) {
+  const url = getUrl();
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const allowed = (process.env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (!anon || !service || !allowed.length) throw new Error("Admin access is not configured.");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return { response: NextResponse.json({ error: "Please sign in." }, { status: 401 }) };
+  const verifier = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await verifier.auth.getUser(token);
+  if (error || !data.user?.email || !allowed.includes(data.user.email.toLowerCase())) {
+    return { response: NextResponse.json({ error: "You are not authorised." }, { status: 403 }) };
+  }
+  return { db: createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } }) };
+}
+
+export async function GET(request: Request) {
+  try {
+    const access = await getAdmin(request);
+    if ("response" in access) return access.response;
+    const [invoices, suppliers, pending] = await Promise.all([
+      access.db.from("supplier_invoices").select("*,supplier_invoice_items(*)").order("created_at", { ascending: false }),
+      access.db.from("suppliers").select("id,company_name,email").order("company_name"),
+      access.db.from("supplier_revenue_entries").select("id,supplier_id,description,amount,currency,created_at").eq("entry_status", "pending").is("invoice_id", null).order("created_at", { ascending: true })
+    ]);
+    if (invoices.error || suppliers.error || pending.error) {
+      console.error("Invoice dashboard load failed", { invoices: invoices.error?.message, suppliers: suppliers.error?.message, pending: pending.error?.message });
+      return NextResponse.json({ error: "Could not load invoices. Check that the supplier invoicing SQL has been run." }, { status: 500 });
+    }
+    return NextResponse.json({ invoices: invoices.data || [], suppliers: suppliers.data || [], pending_entries: pending.data || [] }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Invoice dashboard access failed", error);
+    return NextResponse.json({ error: "Could not load supplier invoices." }, { status: 503 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const access = await getAdmin(request);
+    if ("response" in access) return access.response;
+    const body = await request.json();
+    const supplier_id = typeof body.supplier_id === "string" ? body.supplier_id : "";
+    const due_date = typeof body.due_date === "string" ? body.due_date : "";
+    if (!supplier_id || !/^\d{4}-\d{2}-\d{2}$/.test(due_date)) {
+      return NextResponse.json({ error: "Choose a supplier and a valid invoice due date." }, { status: 400 });
+    }
+    const { data, error } = await access.db.rpc("create_supplier_invoice", { p_supplier_id: supplier_id, p_due_date: due_date });
+    if (error) {
+      console.error("Invoice creation failed", error);
+      return NextResponse.json({ error: error.message || "Could not create invoice." }, { status: 400 });
+    }
+    return NextResponse.json({ invoice_id: data, message: "Draft invoice created." });
+  } catch (error) {
+    console.error("Invoice creation request failed", error);
+    return NextResponse.json({ error: "Could not create supplier invoice." }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const access = await getAdmin(request);
+    if ("response" in access) return access.response;
+    const body = await request.json();
+    const id = typeof body.id === "string" ? body.id : "";
+    const status = typeof body.status === "string" ? body.status : "";
+    if (!id || !["draft", "issued", "paid", "overdue", "void"].includes(status)) {
+      return NextResponse.json({ error: "Choose a valid invoice status." }, { status: 400 });
+    }
+    const updates: Record<string, any> = { status, updated_at: new Date().toISOString() };
+    if (status === "issued") updates.issued_at = new Date().toISOString();
+    if (status === "paid") updates.paid_at = new Date().toISOString();
+    const { data, error } = await access.db.from("supplier_invoices").update(updates).eq("id", id).select("id,status,issued_at,paid_at,updated_at").single();
+    if (error) throw error;
+    if (status === "issued") {
+      const { error: entryError } = await access.db.from("supplier_revenue_entries").update({ entry_status: "invoiced", updated_at: new Date().toISOString() }).eq("invoice_id", id).neq("entry_status", "void");
+      if (entryError) throw entryError;
+    } else if (status === "paid") {
+      const { error: entryError } = await access.db.from("supplier_revenue_entries").update({ entry_status: "paid", updated_at: new Date().toISOString() }).eq("invoice_id", id).neq("entry_status", "void");
+      if (entryError) throw entryError;
+    } else if (status === "void") {
+      const { error: entryError } = await access.db.from("supplier_revenue_entries").update({ invoice_id: null, entry_status: "pending", updated_at: new Date().toISOString() }).eq("invoice_id", id);
+      if (entryError) throw entryError;
+    }
+    return NextResponse.json({ invoice: data });
+  } catch (error) {
+    console.error("Invoice status update failed", error);
+    return NextResponse.json({ error: "Could not update invoice status." }, { status: 500 });
+  }
+}
