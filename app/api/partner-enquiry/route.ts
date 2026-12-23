@@ -30,8 +30,8 @@ export async function POST(request: Request) {
     // Normalise the project URL in case a deployment variable contains the REST path.
     // supabase-js appends /rest/v1 itself, so its base URL must be the project root.
     const parsedUrl = new URL(url);
-    parsedUrl.pathname = parsedUrl.pathname.replace(/(?:\\/rest\\/v1)+\\/?$/, "").replace(/\\/+$/, "");
-    const supabase = createClient(parsedUrl.toString().replace(/\\/$/, ""), key, {
+    parsedUrl.pathname = parsedUrl.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+    const supabase = createClient(parsedUrl.toString().replace(/\/$/, ""), key, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { error } = await supabase.from("partner_enquiries").insert({
