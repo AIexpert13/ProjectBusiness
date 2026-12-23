@@ -8,13 +8,19 @@ type Counts = { websites:number; activeWebsites:number; leads:number; newLeads:n
 let client: SupabaseClient | null = null;
 function supabase() {
   if (!client) {
-    const raw=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if(!raw||!key) throw new Error("Supabase is not configured.");
-    const url=new URL(raw); url.pathname=url.pathname.split("/rest/v1")[0]; while(url.pathname.endsWith("/")) url.pathname=url.pathname.slice(0,-1);
-    client=createClient(url.toString().replace(/\/$/,""),key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!rawUrl || !anonKey) throw new Error("Supabase is not configured. Check the public Supabase URL and anon key in Vercel.");
+    const parsedUrl = new URL(rawUrl);
+    parsedUrl.pathname = parsedUrl.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+    const supabaseUrl = parsedUrl.toString().replace(/\/$/, "");
+    client = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
   }
   return client;
 }
+
 export default function AdminPage() {
   const [session,setSession]=useState<{token:string;email:string}|null>(null);
   const [counts,setCounts]=useState<Counts>({websites:0,activeWebsites:0,leads:0,newLeads:0,suppliers:0,activeSuppliers:0,enquiries:0,newEnquiries:0});
@@ -39,13 +45,41 @@ export default function AdminPage() {
     finally {setLoading(false);}
   },[]);
   useEffect(()=>{
-    const c=supabase();
-    c.auth.getSession().then(({data})=>{const s=data.session;if(s){setSession({token:s.access_token,email:s.user.email||""});void load(s.access_token);}else setLoading(false);});
-    const {data:listener}=c.auth.onAuthStateChange((_event,s)=>{if(s){setSession({token:s.access_token,email:s.user.email||""});void load(s.access_token);}else{setSession(null);setLoading(false);}});
-    return ()=>listener.subscription.unsubscribe();
+    let active = true;
+    let subscription: { unsubscribe: () => void } | undefined;
+    try {
+      const c=supabase();
+      c.auth.getSession().then(({data,error:sessionError})=>{
+        if (!active) return;
+        if (sessionError) { setError(sessionError.message); setLoading(false); return; }
+        const s=data.session;
+        if(s){setSession({token:s.access_token,email:s.user.email||""});void load(s.access_token);}
+        else setLoading(false);
+      }).catch((err)=>{if(active){setError(err instanceof Error?err.message:"Unable to check administrator session.");setLoading(false);}});
+      const {data:listener}=c.auth.onAuthStateChange((_event,s)=>{
+        if(!active) return;
+        if(s){setSession({token:s.access_token,email:s.user.email||""});void load(s.access_token);}
+        else{setSession(null);setLoading(false);}
+      });
+      subscription=listener.subscription;
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Unable to initialise administrator sign-in.");
+      setLoading(false);
+    }
+    return ()=>{active=false;subscription?.unsubscribe();};
   },[load]);
-  async function signIn(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");try{const form=new FormData(e.currentTarget);const email=String(form.get("email")||"").trim();const password=String(form.get("password")||"");const {error}=await supabase().auth.signInWithPassword({email,password});if(error)setError(error.message);}catch(err){setError(err instanceof Error?err.message:"Unable to sign in.");}finally{setBusy(false);}}
-  async function signOut(){await supabase().auth.signOut();}
+  async function signIn(e:React.FormEvent<HTMLFormElement>){
+    e.preventDefault();setBusy(true);setError("");
+    try {
+      const form=new FormData(e.currentTarget);
+      const email=String(form.get("email")||"").trim();
+      const password=String(form.get("password")||"");
+      const {error}=await supabase().auth.signInWithPassword({email,password});
+      if(error)setError(error.message);
+    } catch(err) {setError(err instanceof Error?err.message:"Unable to sign in.");}
+    finally {setBusy(false);}
+  }
+  async function signOut(){try{await supabase().auth.signOut();}catch(err){setError(err instanceof Error?err.message:"Unable to sign out.");}}
   if(!session)return <main className="admin-login-shell"><a href="/" className="admin-back">← Back to IntentHarbour</a><form className="admin-login-card" onSubmit={signIn}><div className="admin-brand-mark">ih</div><div className="admin-eyebrow">INTENTHARBOUR HQ</div><h1>Admin sign in</h1><p>Sign in with your authorised administrator account.</p><label htmlFor="admin-email">Email address</label><input id="admin-email" name="email" type="email" autoComplete="username" required/><label htmlFor="admin-password">Password</label><input id="admin-password" name="password" type="password" autoComplete="current-password" required/>{error&&<div className="admin-error" role="alert">{error}</div>}<button className="admin-primary" disabled={busy}>{busy?"Signing in…":"Sign in securely"}</button><small><ShieldCheck size={14}/> Restricted administrator access.</small></form></main>;
   const sections=[
     {title:"Websites",description:"Manage your niche website portfolio, target markets and launch status.",href:"/admin/websites",count:counts.websites,detail:counts.activeWebsites+" active",icon:<Globe2 size={21}/>},
