@@ -85,7 +85,8 @@ export default function AdminPage() {
     {title:"Websites",description:"Manage your niche website portfolio, target markets and launch status.",href:"/admin/websites",count:counts.websites,detail:counts.activeWebsites+" active",icon:<Globe2 size={21}/>},
     {title:"Leads",description:"Review customer enquiries, update lead status and assign suppliers.",href:"/admin/leads",count:counts.leads,detail:counts.newLeads+" new to review",icon:<Building2 size={21}/>},
     {title:"Suppliers",description:"Manage supplier profiles, service coverage and website relationships.",href:"/admin/suppliers",count:counts.suppliers,detail:counts.activeSuppliers+" active",icon:<Users size={21}/>},
-    {title:"Partnership enquiries",description:"Review businesses interested in working with IntentHarbour.",href:"/admin/enquiries",count:counts.enquiries,detail:counts.newEnquiries+" new",icon:<Mail size={21}/>},\n    {title:"Revenue",description:"Manage supplier commercial terms and track qualified-lead charges and payment status.",href:"/admin/revenue",count:"",detail:"Fees and revenue ledger",icon:<PoundSterling size={21}/>},
+    {title:"Partnership enquiries",description:"Review businesses interested in working with IntentHarbour.",href:"/admin/enquiries",count:counts.enquiries,detail:counts.newEnquiries+" new",icon:<Mail size={21}/>},
+    {title:"Revenue",description:"Manage supplier commercial terms and track qualified-lead charges and payment status.",href:"/admin/revenue",count:"",detail:"Fees and revenue ledger",icon:<PoundSterling size={21}/>},
   ];
   return <main className="admin-shell">
     <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / OVERVIEW</small></span></a><div className="admin-user"><span>{session.email}</span><button onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
