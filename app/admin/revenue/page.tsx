@@ -29,7 +29,14 @@ export default function RevenuePage() {
   const [filter,setFilter] = useState("all"), [search,setSearch] = useState("");
   const request = useCallback(async (init: RequestInit = {}) => {
     const response = await fetch("/api/admin/revenue", { ...init, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(init.headers || {}) }, cache: "no-store" });
-    const result = await response.json(); if (!response.ok) throw new Error(result.error || "Revenue request failed."); return result;
+    const raw = await response.text();
+    let result: any = {};
+    if (raw) {
+      try { result = JSON.parse(raw); }
+      catch { throw new Error("The server returned an unexpected response (HTTP " + response.status + "). Please check the Vercel deployment logs."); }
+    }
+    if (!response.ok) throw new Error(result.error || "Revenue request failed (HTTP " + response.status + ").");
+    return result;
   }, [token]);
   const load = useCallback(async () => {
     if (!token) return;
