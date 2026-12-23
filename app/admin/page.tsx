@@ -121,7 +121,7 @@ export default function AdminPage() {
   </main>;
 
   return <main className="admin-shell">
-    <header className="admin-topbar"><a href="/" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / ADMINISTRATION</small></span></a><div className="admin-user"><span>{session.user.email}</span><a className="website-nav-link" href="/admin/websites">Websites</a><a className="website-nav-link" href="/admin/leads">Leads</a><button onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
+    <header className="admin-topbar"><a href="/" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / ADMINISTRATION</small></span></a><div className="admin-user"><span>{session.user.email}</span><a className="website-nav-link" href="/admin/websites">Websites</a><a className="website-nav-link" href="/admin/leads">Leads</a><a className="website-nav-link" href="/admin/suppliers">Suppliers</a><button onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
     <section className="admin-content">
       <div className="admin-page-heading"><div><div className="admin-eyebrow">PARTNER RELATIONSHIPS</div><h1>Enquiry management</h1><p>Review incoming partnership enquiries and keep track of every conversation.</p></div><button className="admin-refresh" onClick={()=>loadEnquiries(session.access_token)} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
       <div className="admin-stats">
