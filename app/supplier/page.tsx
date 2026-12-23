@@ -212,7 +212,7 @@ export default function SupplierPortalPage() {
             </div>
             {data?.tracking?.[lead.id]?.supplier_accepted ? (
               <div className="supplier-accepted-state">
-                <BadgeCheck size={17}/> Accepted {data.tracking[lead.id].accepted_at ? new Date(data.tracking[lead.id].accepted_at).toLocaleString("en-GB") : ""}
+                <BadgeCheck size={17}/> Accepted {data.tracking[lead.id].accepted_at ? new Date(data.tracking[lead.id].accepted_at as string).toLocaleString("en-GB") : ""}
                 {data.tracking[lead.id].acceptance_note && <p>{data.tracking[lead.id].acceptance_note}</p>}
               </div>
             ) : (
