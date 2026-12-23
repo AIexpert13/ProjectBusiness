@@ -54,6 +54,7 @@ export async function GET(request: Request) {
       .select("*")
       .eq("supplier_id", supplier.id)
       .eq("consent_to_share", true)
+      .eq("status", "sent_to_supplier")
       .order("created_at", { ascending: false });
 
     if (leadsError) {
