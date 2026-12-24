@@ -76,24 +76,59 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const id = typeof body.id === "string" ? body.id : "";
     const status = typeof body.status === "string" ? body.status : "";
-    if (!id || !["draft", "issued", "paid", "overdue", "void"].includes(status)) {
-      return NextResponse.json({ error: "Choose a valid invoice status." }, { status: 400 });
+    if (!id || !["issued", "paid", "overdue", "void"].includes(status)) {
+      return NextResponse.json({ error: "Choose a valid next invoice status." }, { status: 400 });
     }
-    const updates: Record<string, any> = { status, updated_at: new Date().toISOString() };
-    if (status === "issued") updates.issued_at = new Date().toISOString();
-    if (status === "paid") updates.paid_at = new Date().toISOString();
-    const { data, error } = await access.db.from("supplier_invoices").update(updates).eq("id", id).select("id,status,issued_at,paid_at,updated_at").single();
-    if (error) throw error;
-    if (status === "issued") {
-      const { error: entryError } = await access.db.from("supplier_revenue_entries").update({ entry_status: "invoiced", updated_at: new Date().toISOString() }).eq("invoice_id", id).neq("entry_status", "void");
-      if (entryError) throw entryError;
-    } else if (status === "paid") {
-      const { error: entryError } = await access.db.from("supplier_revenue_entries").update({ entry_status: "paid", updated_at: new Date().toISOString() }).eq("invoice_id", id).neq("entry_status", "void");
+
+    const { data: current, error: readError } = await access.db
+      .from("supplier_invoices")
+      .select("id,invoice_number,status")
+      .eq("id", id)
+      .single();
+    if (readError || !current) return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
+
+    const allowed: Record<string, string[]> = {
+      draft: ["issued", "void"],
+      issued: ["paid", "overdue"],
+      overdue: ["paid"],
+      paid: [],
+      void: []
+    };
+    if (current.status === status) return NextResponse.json({ invoice: current });
+    if (!(allowed[current.status] || []).includes(status)) {
+      return NextResponse.json({
+        error: `Invoice ${current.invoice_number} cannot move from ${current.status} to ${status}. Invoice statuses cannot be moved backwards.`
+      }, { status: 409 });
+    }
+
+    const now = new Date().toISOString();
+    if (status === "issued" || status === "paid") {
+      const entryStatus = status === "issued" ? "invoiced" : "paid";
+      const { error: entryError } = await access.db
+        .from("supplier_revenue_entries")
+        .update({ entry_status: entryStatus, updated_at: now })
+        .eq("invoice_id", id)
+        .neq("entry_status", "void");
       if (entryError) throw entryError;
     } else if (status === "void") {
-      const { error: entryError } = await access.db.from("supplier_revenue_entries").update({ invoice_id: null, entry_status: "pending", updated_at: new Date().toISOString() }).eq("invoice_id", id);
+      const { error: entryError } = await access.db
+        .from("supplier_revenue_entries")
+        .update({ invoice_id: null, entry_status: "pending", updated_at: now })
+        .eq("invoice_id", id);
       if (entryError) throw entryError;
     }
+
+    const updates: Record<string, any> = { status, updated_at: now };
+    if (status === "issued") updates.issued_at = now;
+    if (status === "paid") updates.paid_at = now;
+    const { data, error } = await access.db
+      .from("supplier_invoices")
+      .update(updates)
+      .eq("id", id)
+      .eq("status", current.status)
+      .select("id,status,issued_at,paid_at,updated_at")
+      .single();
+    if (error) throw error;
     return NextResponse.json({ invoice: data });
   } catch (error) {
     console.error("Invoice status update failed", error);
