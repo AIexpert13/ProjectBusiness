@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { ArrowRight, Building2, FileText, Globe2, LogOut, Mail, RefreshCw, ShieldCheck, Users, PoundSterling } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, FileText, Globe2, LogOut, Mail, RefreshCw, ShieldCheck, Users, PoundSterling } from "lucide-react";
 
 type Counts = { websites:number; activeWebsites:number; leads:number; newLeads:number; suppliers:number; activeSuppliers:number; enquiries:number; newEnquiries:number };
 let client: SupabaseClient | null = null;
@@ -87,6 +87,7 @@ export default function AdminPage() {
     {title:"Suppliers",description:"Manage supplier profiles, service coverage and website relationships.",href:"/admin/suppliers",count:counts.suppliers,detail:counts.activeSuppliers+" active",icon:<Users size={21}/>},
     {title:"Partnership enquiries",description:"Review businesses interested in working with IntentHarbour.",href:"/admin/enquiries",count:counts.enquiries,detail:counts.newEnquiries+" new",icon:<Mail size={21}/>},
     {title:"Supplier performance",description:"Compare supplier lead handling, accepted enquiries, wins and qualified-lead revenue.",href:"/admin/supplier-performance",count:"",detail:"Lead outcomes and supplier results",icon:<Users size={21}/>},
+    {title:"Conversion and revenue report",description:"Review monthly lead trends, supplier conversion, website performance and revenue collected or outstanding.",href:"/admin/conversion-report",count:"",detail:"Portfolio reporting and trends",icon:<BarChart3 size={21}/>},
     {title:"Revenue",description:"Manage supplier commercial terms and track qualified-lead charges and payment status.",href:"/admin/revenue",count:"",detail:"Fees and revenue ledger",icon:<PoundSterling size={21}/>},
     {title:"Supplier statements",description:"View each supplier account with its charges, invoices, payments and outstanding balance.",href:"/admin/statements",count:"",detail:"Account history and balances",icon:<FileText size={21}/>},
   ];
