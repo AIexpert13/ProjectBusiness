@@ -166,3 +166,36 @@
   .invoice-total-row{margin-top:10px;padding-top:18px}
   .invoice-paid-note{margin-top:20px}
 }
+
+/* Supplier account and billing layout */
+.supplier-account-layout{margin-top:38px;padding-top:30px;border-top:1px solid #e2eae4}
+.supplier-account-layout>.admin-page-heading{margin-bottom:18px}
+.supplier-account-layout>.admin-page-heading h2{font:600 22px Manrope,sans-serif;letter-spacing:-.5px;margin:7px 0 5px;color:#17383a}
+.supplier-account-layout>.admin-page-heading p{font-size:11px;color:#7c8c83;line-height:1.6;margin:0}
+.supplier-account-grid,.supplier-invoice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:30px}
+.supplier-account-card,.supplier-invoice-card,.supplier-charge-card{min-width:0;padding:22px;border:1px solid #e2eae4;border-radius:7px;background:#fff;box-shadow:0 5px 18px rgba(23,56,58,.035)}
+.supplier-account-card h2,.supplier-invoice-card h2{font:650 21px Manrope,sans-serif;letter-spacing:-.5px;color:#17383a;margin:12px 0 17px;overflow-wrap:anywhere}
+.supplier-account-card h3,.supplier-invoice-card h3{font:650 14px Manrope,sans-serif;color:#294b46;margin:0}
+.supplier-account-card p,.supplier-invoice-card p{font-size:11px;line-height:1.65;color:#64756d;margin:9px 0}
+.supplier-account-card p b,.supplier-invoice-card p b{color:#344a41}
+.supplier-account-card .admin-field{display:block;margin:14px 0}
+.supplier-account-card .admin-field input{width:100%;margin-top:7px;box-sizing:border-box}
+.supplier-account-card .website-locations,.supplier-invoice-card .website-locations{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:18px;padding:15px;background:#f7f9f6;border-radius:5px}
+.supplier-account-card .website-locations small,.supplier-invoice-card .website-locations small{font-size:9px;letter-spacing:.07em;color:#819087;font-weight:700}
+.supplier-account-card .website-locations h2,.supplier-invoice-card .website-locations h2{font-size:20px;margin:3px 0 10px}
+.supplier-account-card .website-locations p{grid-column:1/-1;margin:0}
+.supplier-account-card .supplier-save-button{margin-top:10px}
+.supplier-account-layout .website-list-heading{display:flex;align-items:center;justify-content:space-between;margin:28px 0 14px}
+.supplier-account-layout .website-list-heading h2{font:650 19px Manrope,sans-serif;color:#17383a;margin:0 0 4px}
+.supplier-account-layout .website-list-heading span{font-size:10px;color:#839087}
+.supplier-invoice-card .website-card-top{margin-bottom:10px}
+.supplier-invoice-card>div[style*="borderTop"]{margin-top:16px!important;padding-top:14px!important;border-color:#e8eee9!important}
+.supplier-invoice-card>div[style*="borderTop"]>b{display:block;font:700 10px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#52665b;margin-bottom:8px}
+.supplier-invoice-card>div[style*="borderTop"] p{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f3f0;margin:0}
+.supplier-table-scroll{width:100%;overflow-x:auto}
+.supplier-account-table{width:100%;min-width:600px;border-collapse:collapse;text-align:left;font-size:11px}
+.supplier-account-table th{padding:13px 12px;background:#f6f8f5;color:#63756b;font-size:9px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid #e2eae4}
+.supplier-account-table td{padding:13px 12px;border-bottom:1px solid #edf1ed;color:#53645b;line-height:1.5}
+.supplier-account-table tbody tr:last-child td{border-bottom:0}
+.supplier-account-note{margin-top:18px;font-size:10px;line-height:1.7}
+@media(max-width:760px){.supplier-account-grid,.supplier-invoice-grid{grid-template-columns:1fr}.supplier-account-card,.supplier-invoice-card,.supplier-charge-card{padding:17px}.supplier-account-card .website-locations,.supplier-invoice-card .website-locations{grid-template-columns:1fr 1fr}}
