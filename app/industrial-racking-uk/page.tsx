@@ -40,10 +40,22 @@ export default async function IndustrialRackingPage() {
           <div className="rack-visual-label"><b>STORAGE THAT WORKS</b><span>Plan · Configure · Grow</span></div>
         </div>
       </section>
-      <section className="rack-services">
-        <div><span>01 / PALLET STORAGE</span><h2>Industrial pallet racking</h2><p>Storage systems designed around your stock, space and handling requirements.</p></div>
-        <div><span>02 / EXTRA SPACE</span><h2>Mezzanine floors</h2><p>Make better use of available warehouse height and floor space.</p></div>
-        <div><span>03 / SYSTEM DESIGN</span><h2>Warehouse solutions</h2><p>Discuss new installations, extensions, reconfiguration or replacement.</p></div>
+      <section className="rack-services" aria-label="Industrial racking services">
+        <article className="rack-service-card">
+          <span className="rack-service-kicker">01 / PALLET STORAGE</span>
+          <h2 className="rack-service-title">Industrial pallet racking</h2>
+          <p className="rack-service-description">Storage systems designed around your stock, space and handling requirements.</p>
+        </article>
+        <article className="rack-service-card">
+          <span className="rack-service-kicker">02 / EXTRA SPACE</span>
+          <h2 className="rack-service-title">Mezzanine floors</h2>
+          <p className="rack-service-description">Make better use of available warehouse height and floor space.</p>
+        </article>
+        <article className="rack-service-card">
+          <span className="rack-service-kicker">03 / SYSTEM DESIGN</span>
+          <h2 className="rack-service-title">Warehouse solutions</h2>
+          <p className="rack-service-description">Discuss new installations, extensions, reconfiguration or replacement.</p>
+        </article>
       </section>
       <section className="rack-process">
         <div className="rack-section-heading"><div className="rack-eyebrow">A SIMPLE ROUTE TO A QUOTE</div><h2>From enquiry to <em>next steps.</em></h2><p>Tell us what your warehouse needs. We will review the information and, where appropriate, connect it with a relevant independent provider.</p></div>
