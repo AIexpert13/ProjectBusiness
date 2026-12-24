@@ -158,7 +158,7 @@ export async function PATCH(request: Request) {
     let notification: { sent: boolean; message: string } | null = null;
     if (status === "issued" && current.status === "draft") {
       const recipient = String(current.supplier_email || "").trim();
-      if (!recipient || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) {
+      if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
         notification = { sent: false, message: "Invoice issued, but the supplier has no valid billing email address." };
       } else if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
         notification = { sent: false, message: "Invoice issued, but email notifications are not configured." };
