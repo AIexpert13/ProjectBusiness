@@ -20,6 +20,7 @@ type Lead = {
 };
 type Tracking = { status: string; supplier_note: string | null; updated_at: string; supplier_accepted: boolean; accepted_at: string | null; acceptance_note: string | null };
 type PortalData = { supplier: { company_name: string; contact_name: string }; leads: Lead[]; tracking: Record<string, Tracking> };
+type AccountData = { supplier: any; terms: any; entries: any[]; invoices: any[] };
 
 let supabaseClient: SupabaseClient | null = null;
 function getSupabase() {
@@ -40,7 +41,7 @@ export default function SupplierPortalPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [sessionToken, setSessionToken] = useState("");
-  const [data, setData] = useState<PortalData | null>(null);
+  const [data, setData] = useState<PortalData | null>(null);\n  const [account, setAccount] = useState<AccountData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -195,6 +196,41 @@ export default function SupplierPortalPage() {
         {error && <div className="admin-error admin-banner" role="alert">{error}</div>}
         {notice && <div className="admin-notice">{notice}</div>}
         <div className="admin-stats website-stats"><div><span>Assigned enquiries</span><b>{data?.leads.length ?? 0}</b><small>Shared with your business</small></div><div><span>Company</span><b className="supplier-company-stat">{data?.supplier.company_name || "—"}</b><small>Verified supplier account</small></div></div>
+        <section className="supplier-account-section">
+          <div className="admin-page-heading"><div><div className="admin-eyebrow">ACCOUNT & BILLING</div><h2>Your supplier account</h2><p>View your registered business details, agreed fees, invoices and payment history.</p></div></div>
+          {!account ? <div className="admin-empty">Loading account and billing details…</div> : <>
+            <div className="website-grid">
+              <article className="website-card"><div className="website-card-top"><h3>Business details</h3><span className="admin-status status-qualified">Active</span></div>
+                <h2>{account.supplier.company_name || "Supplier"}</h2>
+                <p><b>Contact:</b> {account.supplier.contact_name || "Not provided"}</p>
+                <p><b>Email:</b> {account.supplier.email || "Not provided"}</p>
+                <p><b>Phone:</b> {account.supplier.phone || "Not provided"}</p>
+                <p><b>Website:</b> {account.supplier.website_url || "Not provided"}</p>
+                <p><b>Services:</b> {Array.isArray(account.supplier.services) ? account.supplier.services.join(", ") : account.supplier.services || "Not specified"}</p>
+                <p><b>Coverage:</b> {Array.isArray(account.supplier.locations) ? account.supplier.locations.join(", ") : account.supplier.locations || "Not specified"}</p>
+                <small>To change your registered details, please contact IntentHarbour so your account can be verified.</small>
+              </article>
+              <article className="website-card"><div className="website-card-top"><h3>Commercial terms</h3><span className={"admin-status "+(account.terms?.billing_status==="active"?"status-qualified":"status-new")}>{account.terms?.billing_status || "Not configured"}</span></div>
+                {account.terms ? <><div className="website-locations"><small>MONTHLY WEBSITE / TERRITORY FEE</small><h2>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms.currency||"GBP"}).format(Number(account.terms.monthly_fee||0))}</h2><small>QUALIFIED-LEAD FEE</small><h2>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms.currency||"GBP"}).format(Number(account.terms.qualified_lead_fee||0))}</h2><p><b>Billing start:</b> {account.terms.billing_start_date ? new Date(account.terms.billing_start_date+"T00:00:00").toLocaleDateString("en-GB") : "Not set"}</p>{account.terms.billing_notes && <p>{account.terms.billing_notes}</p>}</div></> : <p>No commercial terms have been configured yet. Please contact IntentHarbour.</p>}
+              </article>
+            </div>
+            <div className="website-list-heading"><div><h2>Your invoices</h2><span>{account.invoices.length} invoice(s)</span></div></div>
+            {!account.invoices.length ? <div className="website-empty"><h3>No invoices yet</h3><p>Invoices issued to your business will appear here.</p></div> : <div className="website-grid">{account.invoices.map((invoice:any)=><article className="website-card" key={invoice.id}>
+              <div className="website-card-top"><span className="website-card-icon"><ClipboardList size={18}/></span><span className={"admin-status "+(invoice.status==="paid"?"status-qualified":invoice.status==="overdue"?"status-lost":"status-contacted")}>{invoice.status}</span></div>
+              <h2>{invoice.invoice_number}</h2><p>Invoice date: {invoice.invoice_date ? new Date(invoice.invoice_date+"T00:00:00").toLocaleDateString("en-GB") : "—"}</p><p>Due date: {invoice.due_date ? new Date(invoice.due_date+"T00:00:00").toLocaleDateString("en-GB") : "—"}</p>
+              <div className="website-locations"><small>INVOICE TOTAL</small><h2>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms?.currency||"GBP"}).format(Number(invoice.total||0))}</h2><small>PAID</small><h2>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms?.currency||"GBP"}).format(Number(invoice.amount_paid||0))}</h2><small>BALANCE DUE</small><h2>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms?.currency||"GBP"}).format(Number(invoice.balance_due||0))}</h2></div>
+              <div style={{marginTop:14,borderTop:"1px solid var(--border,#e5e7eb)",paddingTop:12}}><b>Invoice items</b>{(invoice.supplier_invoice_items||[]).map((item:any)=><p key={item.id}>{item.description} · {Number(item.quantity||1)} × {new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms?.currency||"GBP"}).format(Number(item.unit_amount||0))} <b>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms?.currency||"GBP"}).format(Number(item.line_total||0))}</b></p>)}</div>
+              <div style={{marginTop:12,borderTop:"1px solid var(--border,#e5e7eb)",paddingTop:12}}><b>Payment history</b>{!(invoice.supplier_invoice_payments||[]).length?<p>No payments recorded.</p>:(invoice.supplier_invoice_payments||[]).map((p:any)=><p key={p.id}>{new Date(p.payment_date+"T00:00:00").toLocaleDateString("en-GB")} · {new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms?.currency||"GBP"}).format(Number(p.amount||0))} · {(p.payment_method||"").replaceAll("_"," ")} {p.payment_reference ? "· Ref: "+p.payment_reference : ""}</p>)}</div>
+              {invoice.notes && <p>{invoice.notes}</p>}
+            </article>)}</div>}
+            <div className="website-list-heading"><div><h2>Account charge history</h2><span>Monthly fees and supplier-accepted lead charges</span></div></div>
+            <div className="website-card" style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left",fontSize:13,minWidth:600}}><thead><tr>{["Date","Charge","Description","Amount","Status"].map(x=><th key={x} style={{padding:"12px 10px",borderBottom:"1px solid var(--border,#e5e7eb)"}}>{x}</th>)}</tr></thead><tbody>
+              {account.entries.map((entry:any)=><tr key={entry.id}><td style={{padding:"12px 10px"}}>{new Date(entry.created_at).toLocaleDateString("en-GB")}</td><td>{entry.entry_type==="monthly_fee"?"Monthly fee":"Qualified lead"}</td><td>{entry.description||"—"}</td><td>{new Intl.NumberFormat("en-GB",{style:"currency",currency:entry.currency||account.terms?.currency||"GBP"}).format(Number(entry.amount||0))}</td><td>{entry.entry_status}</td></tr>)}
+              {!account.entries.length&&<tr><td colSpan={5} style={{padding:14}}>No charges recorded.</td></tr>}
+            </tbody></table></div>
+            <div className="admin-notice">This page is a view-only account statement. It shows invoices and payments recorded by IntentHarbour. It does not take payments online. If you believe an invoice or payment record is incorrect, contact IntentHarbour before paying.</div>
+          </>}
+        </section>
         {loading ? <div className="admin-empty"><RefreshCw className="spin" size={20}/> Loading your enquiries…</div> : !data?.leads.length ? <div className="website-empty"><ClipboardList size={30}/><h2>No enquiries assigned yet</h2><p>When IntentHarbour assigns an eligible customer enquiry to your business, it will appear here.</p></div> : <div className="website-grid">{data.leads.map(lead => <article className="website-card" key={lead.id}>
           <div className="website-card-top"><span className="website-card-icon"><ClipboardList size={18}/></span><span className="admin-status status-contacted">{(lead.status || "assigned").replaceAll("_", " ")}</span></div>
           <h2>{lead.service_required || lead.job_description || "Customer enquiry"}</h2>
