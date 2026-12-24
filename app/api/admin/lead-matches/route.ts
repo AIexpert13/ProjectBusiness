@@ -87,7 +87,7 @@ export async function GET(request: Request) {
       if (locationScore) reasons.push("Location match");
       if (websiteLinked) reasons.push("Linked to this website");
       if (!location) reasons.push("Lead location not provided");
-      return { id: supplier.id, company_name: supplier.company_name, email: supplier.email, score, reasons, service_match: serviceScore > 0, location_match: locationScore > 0, website_linked: websiteLinked };
+      return { id: supplier.id, company_name: supplier.company_name, email: supplier.email, score, reasons, service_match: serviceScore > 0, location_match: locationScore > 0, website_linked: websiteLinked, score_breakdown: { service: serviceScore, location: locationScore, website: websiteLinked ? 5 : 0, service_required: service, supplier_services: String(supplier.services || ""), lead_location: location, supplier_locations: String(supplier.locations || ""), lead_website_id: lead.website_id, website_linked: websiteLinked } };
     }).filter(item => item.service_match).sort((a, b) => b.score - a.score);
 
     return NextResponse.json({
