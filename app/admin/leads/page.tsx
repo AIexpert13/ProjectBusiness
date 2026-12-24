@@ -14,9 +14,9 @@ type Lead = {
   supplier_progress: { status: "received" | "contacted" | "quotation_sent" | "won" | "lost"; supplier_note: string | null; updated_at: string } | null;
   revenue_entry: { amount: number; currency: string; entry_status: "pending" | "invoiced" | "paid" | "void"; created_at: string } | null;
 };
-type Draft = { website_id: string; customer_name: string; business_name: string; email: string; phone: string; service_required: string; location: string; message: string; estimated_value: string };
+type Draft = { website_id: string; customer_name: string; business_name: string; email: string; phone: string; service_required: string; location: string; message: string; estimated_value: string; consent_to_share: boolean };
 type SupplierMatch = { id: string; company_name: string; score: number; reasons: string[]; service_match: boolean; location_match: boolean; website_linked: boolean };
-const empty: Draft = { website_id: "", customer_name: "", business_name: "", email: "", phone: "", service_required: "", location: "", message: "", estimated_value: "" };
+const empty: Draft = { website_id: "", customer_name: "", business_name: "", email: "", phone: "", service_required: "", location: "", message: "", estimated_value: "", consent_to_share: false };
 const labels: Record<Lead["status"], string> = { new: "New", reviewing: "Reviewing", contacted: "Contacted", qualified: "Qualified", assigned: "Assigned", sent_to_supplier: "Sent to supplier", converted: "Converted", won: "Won", rejected: "Rejected", duplicate: "Duplicate", lost: "Lost" };
 let client: SupabaseClient | null = null;
 function supabase() {
@@ -51,7 +51,7 @@ export default function LeadsPage() {
   useEffect(()=>{ const c=supabase(); c.auth.getSession().then(({data})=>{if(data.session){setToken(data.session.access_token);setEmail(data.session.user.email||"");}else setLoading(false);}); const {data:sub}=c.auth.onAuthStateChange((_event,s)=>{setToken(s?.access_token||"");setEmail(s?.user.email||"");if(!s)setLoading(false);}); return ()=>sub.subscription.unsubscribe();},[]);
   useEffect(()=>{if(token) void load();},[token,load]);
   const visible = useMemo(()=>{const q=search.trim().toLowerCase();return leads.filter(l=>!q||[l.customer_name,l.business_name,l.email,l.service_required,l.location,l.supplier_name].join(" ").toLowerCase().includes(q));},[leads,search]);
-  function updateDraft(k:keyof Draft,v:string){setDraft(d=>({...d,[k]:v}));}
+  function updateDraft(k:keyof Draft,v:string|boolean){setDraft(d=>({...d,[k]:v}));}
   async function submit(e:FormEvent){e.preventDefault();setSaving(true);setError("");setNotice("");try{const r=await request("/api/admin/leads",{method:"POST",body:JSON.stringify(draft)});setLeads(items=>[r.lead,...items]);setDraft(empty);setShowForm(false);setNotice("Lead added successfully.");}catch(err){setError(err instanceof Error?err.message:"Could not save lead.");}finally{setSaving(false);}}
   async function findMatches(id:string){
     setMatchingLead(id);setError("");setNotice("");
@@ -106,6 +106,7 @@ export default function LeadsPage() {
           <label>Website<select value={draft.website_id} onChange={e=>updateDraft("website_id",e.target.value)}><option value="">Not linked to a website</option>{websites.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
           <label>Estimated value (£)<input type="number" min="0" step="0.01" value={draft.estimated_value} onChange={e=>updateDraft("estimated_value",e.target.value)}/></label>
           <label className="website-notes-field">Enquiry details<textarea rows={3} value={draft.message} onChange={e=>updateDraft("message",e.target.value)}/></label>
+          <label className="website-notes-field" style={{display:"flex",alignItems:"flex-start",gap:10,lineHeight:1.5}}><input type="checkbox" required checked={draft.consent_to_share} onChange={e=>updateDraft("consent_to_share",e.target.checked)} style={{width:18,height:18,marginTop:2,flexShrink:0}}/><span>I confirm that the customer has explicitly agreed to their enquiry details being shared with a relevant supplier.</span></label>
         </div><div className="website-form-actions"><button type="button" className="website-cancel" onClick={()=>setShowForm(false)}>Cancel</button><button className="admin-primary" disabled={saving}><Save size={15}/>{saving?"Saving…":"Save lead"}</button></div>
       </form>}
       <div className="website-list-heading"><div><h2>All leads</h2><span>{visible.length} records</span></div><div style={{display:"flex",gap:12,alignItems:"center"}}><div className="admin-search"><Search size={16}/><input aria-label="Search leads" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search leads"/></div><button className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div></div>
