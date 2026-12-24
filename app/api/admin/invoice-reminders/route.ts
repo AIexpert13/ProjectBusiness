@@ -106,7 +106,7 @@ async function processOverdue() {
     }
     try {
       const result = await sendReminder(db, invoice);
-      if (result.sent) remindersSent++;
+      if ("sent" in result && result.sent) remindersSent++;
       else skipped++;
     } catch (e) {
       console.error("Invoice reminder failed for " + invoice.invoice_number, e);
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
         .eq("id", body.invoice_id).single();
       if (error || !invoice) return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
       const result = await sendReminder(db, invoice);
-      return NextResponse.json({ success: true, ...result, message: result.sent ? "Payment reminder sent." : result.reason });
+      return NextResponse.json({ success: true, ...result, message: "sent" in result ? "Payment reminder sent." : result.reason });
     }
     return NextResponse.json({ success: true, ...(await processOverdue()) });
   } catch (error) {
