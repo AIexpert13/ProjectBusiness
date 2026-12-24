@@ -83,7 +83,7 @@ export default function LeadsPage() {
     try{
       const result=await request("/api/admin/leads",{method:"PATCH",body:JSON.stringify({id:lead.id,status:"sent_to_supplier",supplier_id:lead.supplier_id,supplier_name:lead.supplier_name,estimated_value:lead.estimated_value})});
       setLeads(items=>items.map(item=>item.id===lead.id?result.lead:item));
-      setNotice("Lead sent to "+(lead.supplier_name||"the assigned supplier")+". It is now visible in their Supplier Portal.");
+      setNotice("Lead sent to "+(lead.supplier_name||"the assigned supplier")+". It is now visible in their Supplier Portal. "+(result.notification?.message||""));
     }catch(err){setError(err instanceof Error?err.message:"Could not send this lead to the supplier.");}
     finally{setDistributingLead("");}
   }
