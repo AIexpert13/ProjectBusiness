@@ -50,6 +50,7 @@ export default function SupplierStatementsPage(){
     return()=>{active=false;subscription?.unsubscribe();};
   },[]);
   useEffect(()=>{if(token)void load();},[token,load]);
+  const printStatement=()=>{const card=document.querySelector(".statement-card");card?.classList.add("printing");const cleanup=()=>card?.classList.remove("printing");window.addEventListener("afterprint",cleanup,{once:true});window.print();};
   const supplier=data.suppliers.find(s=>s.id===selected);
   const terms=data.terms.find(t=>t.supplier_id===selected);
   const entries=useMemo(()=>data.entries.filter(e=>e.supplier_id===selected),[data.entries,selected]);
@@ -67,7 +68,7 @@ export default function SupplierStatementsPage(){
   return <main className="admin-shell">
     <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / SUPPLIER STATEMENTS</small></span></a><div className="admin-user"><span>{email}</span><a className="website-nav-link" href="/admin">HQ dashboard</a><button onClick={async()=>{await supabase().auth.signOut();window.location.href="/admin";}}>Sign out</button></div></header>
     <section className="admin-content website-content">
-      <div className="admin-page-heading"><div><div className="admin-eyebrow">SUPPLIER ACCOUNTS</div><h1>Supplier account statements</h1><p>Review charges, invoices, payments and balances for each supplier.</p></div><div className="revenue-heading-actions"><button className="admin-refresh" onClick={()=>window.print()}><Printer size={15}/> Print statement</button><button className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div></div>
+      <div className="admin-page-heading"><div><div className="admin-eyebrow">SUPPLIER ACCOUNTS</div><h1>Supplier account statements</h1><p>Review charges, invoices, payments and balances for each supplier.</p></div><div className="revenue-heading-actions"><button className="admin-refresh" onClick={printStatement}><Printer size={15}/> Print statement</button><button className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div></div>
       {error&&<div className="admin-error admin-banner" role="alert">{error}</div>}
       <div className="invoice-create-panel no-print"><label>Select supplier<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose supplier</option>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.company_name}</option>)}</select></label></div>
       {loading?<div className="admin-empty"><RefreshCw className="spin" size={20}/> Loading supplier statements…</div>:!supplier?<div className="website-empty"><h2>No supplier selected</h2><p>Add a supplier to view an account statement.</p></div>:<>
@@ -87,6 +88,6 @@ export default function SupplierStatementsPage(){
         </article>
       </>}
     </section><footer className="admin-footer"><span>IntentHarbour HQ</span><span>Supplier account statements</span></footer>
-    <style jsx global>{`@media print {.no-print,.admin-topbar,.admin-footer,.admin-page-heading .revenue-heading-actions{display:none!important}.admin-shell,.admin-content{padding:0!important;margin:0!important}.statement-card{box-shadow:none!important;border:0!important;break-inside:avoid}.revenue-table-wrap{overflow:visible!important}.revenue-table{min-width:0!important;width:100%!important}body{background:#fff!important}}`}</style>
+    <style jsx global>{`@media print {body *{visibility:hidden!important}.statement-card.printing,.statement-card.printing *{visibility:visible!important}.statement-card.printing{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0;padding:0;border:0;background:#fff;box-shadow:none}.no-print,.admin-topbar,.admin-footer,.admin-page-heading .revenue-heading-actions{display:none!important}.admin-shell,.admin-content{padding:0!important;margin:0!important}.statement-card{break-inside:auto}.revenue-table-wrap{overflow:visible!important}.revenue-table{min-width:0!important;width:100%!important}body{background:#fff!important}}`}</style>
   </main>;
 }
