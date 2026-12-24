@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     const access = await getAdmin(request);
     if ("response" in access) return access.response;
     const [invoices, suppliers, pending] = await Promise.all([
-      access.db.from("supplier_invoices").select("*,supplier_invoice_items(*),supplier_invoice_email_logs(*)").order("created_at", { ascending: false }),
+      access.db.from("supplier_invoices").select("*,supplier_invoice_items(*),supplier_invoice_email_logs(*),supplier_invoice_payments(*)").order("created_at", { ascending: false }),
       access.db.from("suppliers").select("id,company_name,email").order("company_name"),
       access.db.from("supplier_revenue_entries").select("id,supplier_id,description,amount,currency,created_at").eq("entry_status", "pending").is("invoice_id", null).order("created_at", { ascending: true })
     ]);
@@ -52,6 +52,31 @@ export async function POST(request: Request) {
     const access = await getAdmin(request);
     if ("response" in access) return access.response;
     const body = await request.json();
+    if (body.action === "record_payment") {
+      const invoice_id = typeof body.invoice_id === "string" ? body.invoice_id : "";
+      const amount = Number(body.amount);
+      const payment_date = typeof body.payment_date === "string" ? body.payment_date : "";
+      const payment_method = typeof body.payment_method === "string" ? body.payment_method : "bank_transfer";
+      const payment_reference = typeof body.payment_reference === "string" ? body.payment_reference : "";
+      const notes = typeof body.notes === "string" ? body.notes : "";
+      if (!invoice_id || !Number.isFinite(amount) || amount <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(payment_date)) {
+        return NextResponse.json({ error: "Enter a valid payment amount and payment date." }, { status: 400 });
+      }
+      const { data, error } = await access.db.rpc("record_supplier_invoice_payment", {
+        p_invoice_id: invoice_id,
+        p_amount: amount,
+        p_payment_date: payment_date,
+        p_payment_method: payment_method,
+        p_payment_reference: payment_reference,
+        p_notes: notes,
+        p_recorded_by: "IntentHarbour admin"
+      });
+      if (error) {
+        console.error("Invoice payment recording failed", error);
+        return NextResponse.json({ error: error.message || "Could not record payment." }, { status: 400 });
+      }
+      return NextResponse.json({ payment: data, message: "Payment recorded successfully." });
+    }
     const supplier_id = typeof body.supplier_id === "string" ? body.supplier_id : "";
     const due_date = typeof body.due_date === "string" ? body.due_date : "";
     if (!supplier_id || !/^\d{4}-\d{2}-\d{2}$/.test(due_date)) {
