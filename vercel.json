@@ -3,6 +3,10 @@
     {
       "path": "/api/admin/monthly-revenue",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/admin/invoice-reminders",
+      "schedule": "30 2 * * *"
     }
   ]
 }
