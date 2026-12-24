@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin/", "/supplier/", "/api/"],
     },
-    sitemap: "https://project-business-iota.vercel.app/sitemap.xml",
+    sitemap: "https://intentharbour.vercel.app/sitemap.xml",
   };
 }
