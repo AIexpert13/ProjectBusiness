@@ -41,7 +41,10 @@ export default function SupplierPortalPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [sessionToken, setSessionToken] = useState("");
-  const [data, setData] = useState<PortalData | null>(null);\n  const [account, setAccount] = useState<AccountData | null>(null);\n  const [accountDraft, setAccountDraft] = useState({ contact_name: "", phone: "", website_url: "" });\n  const [savingAccount, setSavingAccount] = useState(false);
+  const [data, setData] = useState<PortalData | null>(null);
+  const [account, setAccount] = useState<AccountData | null>(null);
+  const [accountDraft, setAccountDraft] = useState({ contact_name: "", phone: "", website_url: "" });
+  const [savingAccount, setSavingAccount] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
