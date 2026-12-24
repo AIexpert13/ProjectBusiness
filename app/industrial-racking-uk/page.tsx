@@ -4,8 +4,12 @@ import EnquiryForm from "./EnquiryForm";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Industrial Racking Enquiry | UK",
-  description: "Request information or a quote for industrial pallet racking, warehouse storage and mezzanine solutions.",
+  title: "Industrial Pallet Racking & Mezzanine Floors | UK",
+  description:
+    "Get quotes for industrial pallet racking, warehouse storage systems and mezzanine floors across the UK. Submit your requirements free with no obligation.",
+  alternates: {
+    canonical: "https://project-business-iota.vercel.app/industrial-racking-uk",
+  },
 };
 
 export default async function IndustrialRackingPage() {
