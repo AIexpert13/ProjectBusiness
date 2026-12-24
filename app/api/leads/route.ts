@@ -78,6 +78,8 @@ export async function POST(request: Request) {
       business_name: typeof body.business_name === "string" ? body.business_name.trim().slice(0,160) || null : null,
       phone: typeof body.phone === "string" ? body.phone.trim().slice(0,40) || null : null,
       location: typeof body.location === "string" ? body.location.trim().slice(0,160) || null : null,
+      source_url: typeof body.source_url === "string" ? body.source_url.trim().slice(0,1000) || null : null,
+      consent_text_version: typeof body.consent_text_version === "string" ? body.consent_text_version.trim().slice(0,100) || null : null,
       message: typeof body.message === "string" ? body.message.trim().slice(0,5000) : "",
       source: typeof body.source === "string" ? body.source.trim().slice(0,160) || "website" : "website",
       status: "new"
