@@ -15,8 +15,8 @@ function getClient() {
   if (!client) {
     const raw = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!raw || !key) throw new Error("Supabase is not configured.");
-    const url = new URL(raw); url.pathname = url.pathname.replace(/(?:\\/rest\\/v1)+\\/?$/, "").replace(/\\/+$/, "");
-    client = createClient(url.toString().replace(/\\/$/, ""), key, { auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+    const url = new URL(raw); url.pathname = url.pathname.replace(/(?:\/rest\/v1)+\/?$/, "").replace(/\/+$/, "");
+    client = createClient(url.toString().replace(/\/$/, ""), key, { auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
   }
   return client;
 }
