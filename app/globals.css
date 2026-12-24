@@ -257,7 +257,7 @@
 .rack-success .rack-small-print{font-size:10px;color:#94a097;border-top:1px solid #edf0eb;padding-top:15px;margin-top:20px}
 .rack-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:28px 8%;background:#173532;color:#b9c9bf;font-size:9px}
 .rack-footer .rack-brand{color:#f0f4ef}.rack-footer .rack-brand-mark{background:#d9e9dd;color:#173532}.rack-footer>a:last-child{color:#a5c3b2}
-@media(max-width:800px){.rack-hero-copy{padding:70px 8%}.rack-enquiry-section{padding:75px 7%;gap:35px}.rack-services{padding:35px 6%}.rack-services>div{padding:8px 17px}}
+@media(max-width:900px){.rack-hero-copy{padding:70px 8%}.rack-enquiry-section{padding:75px 7%;gap:35px}.rack-services{grid-template-columns:1fr;padding:30px 7%}.rack-services>div,.rack-services>div:first-child{padding:20px 0;border-right:0;border-bottom:1px solid #e7ece6}.rack-services>div:last-child{border:0}.rack-services h2{line-height:1.35}.rack-services p{max-width:620px;line-height:1.8}}
 @media(max-width:600px){.rack-nav{height:68px;padding:0 6%}.rack-hero{grid-template-columns:1fr}.rack-hero-copy{padding:65px 7% 45px}.rack-hero-visual{min-height:280px}.rack-services{grid-template-columns:1fr;padding:22px 7%}.rack-services>div,.rack-services>div:first-child{padding:18px 0;border-right:0;border-bottom:1px solid #e7ece6}.rack-services>div:last-child{border:0}.rack-enquiry-section{grid-template-columns:1fr;padding:65px 6%;gap:25px}.rack-form{padding:22px 18px}.rack-form-grid{grid-template-columns:1fr}.rack-form-grid .rack-full{grid-column:auto}.rack-footer{align-items:flex-start;flex-direction:column;padding:26px 7%}}
 
 /* Industrial Racking UK process, trust and FAQ sections */
