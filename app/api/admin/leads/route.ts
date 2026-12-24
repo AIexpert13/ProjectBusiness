@@ -66,6 +66,7 @@ export async function POST(request: Request) {
     const email = typeof b.email === "string" ? b.email.trim().slice(0,254).toLowerCase() : "";
     const service_required = typeof b.service_required === "string" ? b.service_required.trim().slice(0,200) : "";
     if (!customer_name || !/^\S+@\S+\.\S+$/.test(email) || !service_required) return NextResponse.json({ error: "Customer name, valid email and service required are required." }, { status: 400 });
+    if (b.consent_to_share !== true) return NextResponse.json({ error: "Confirm that the customer has explicitly agreed to their enquiry details being shared with a relevant supplier." }, { status: 400 });
     const record = {
       website_id: typeof b.website_id === "string" && b.website_id ? b.website_id : null,
       customer_name, email, service_required, job_description: service_required,
@@ -77,7 +78,8 @@ export async function POST(request: Request) {
       status: statuses.includes(b.status) ? b.status : "new",
       supplier_name: typeof b.supplier_name === "string" ? b.supplier_name.trim().slice(0,160) || null : null,
       estimated_value: b.estimated_value === "" || b.estimated_value == null ? null : Number(b.estimated_value),
-      consent_to_share: b.consent_to_share === true
+      consent_to_share: true,
+      consent_text_version: "manual-admin-confirmation-v1"
     };
     if (record.estimated_value !== null && (!Number.isFinite(record.estimated_value) || record.estimated_value < 0)) return NextResponse.json({ error: "Estimated value must be a valid non-negative amount." }, { status: 400 });
     const { data, error } = await access.db.from("leads").insert(record).select(fields).single();
