@@ -41,7 +41,7 @@ export default function SupplierPortalPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [sessionToken, setSessionToken] = useState("");
-  const [data, setData] = useState<PortalData | null>(null);\n  const [account, setAccount] = useState<AccountData | null>(null);
+  const [data, setData] = useState<PortalData | null>(null);\n  const [account, setAccount] = useState<AccountData | null>(null);\n  const [accountDraft, setAccountDraft] = useState({ contact_name: "", phone: "", website_url: "" });\n  const [savingAccount, setSavingAccount] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -113,6 +113,23 @@ export default function SupplierPortalPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveAccountDetails() {
+    setSavingAccount(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/supplier/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify(accountDraft)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not update business details.");
+      await loadPortal(sessionToken);
+      setNotice("Your business contact details have been updated.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update business details.");
+    } finally { setSavingAccount(false); }
   }
 
   async function saveProgress(leadId: string) {
@@ -202,13 +219,13 @@ export default function SupplierPortalPage() {
             <div className="website-grid">
               <article className="website-card"><div className="website-card-top"><h3>Business details</h3><span className="admin-status status-qualified">Active</span></div>
                 <h2>{account.supplier.company_name || "Supplier"}</h2>
-                <p><b>Contact:</b> {account.supplier.contact_name || "Not provided"}</p>
-                <p><b>Email:</b> {account.supplier.email || "Not provided"}</p>
-                <p><b>Phone:</b> {account.supplier.phone || "Not provided"}</p>
-                <p><b>Website:</b> {account.supplier.website_url || "Not provided"}</p>
+                <label className="admin-field">Contact name<input value={accountDraft.contact_name} onChange={e => setAccountDraft(v => ({ ...v, contact_name: e.target.value }))} maxLength={120} /></label>
+                <p><b>Account email:</b> {account.supplier.email || "Not provided"} <small>(managed by IntentHarbour)</small></p>
+                <label className="admin-field">Business phone<input value={accountDraft.phone} onChange={e => setAccountDraft(v => ({ ...v, phone: e.target.value }))} maxLength={40} /></label>
+                <label className="admin-field">Business website<input type="url" placeholder="https://example.co.uk" value={accountDraft.website_url} onChange={e => setAccountDraft(v => ({ ...v, website_url: e.target.value }))} maxLength={300} /></label>
                 <p><b>Services:</b> {Array.isArray(account.supplier.services) ? account.supplier.services.join(", ") : account.supplier.services || "Not specified"}</p>
                 <p><b>Coverage:</b> {Array.isArray(account.supplier.locations) ? account.supplier.locations.join(", ") : account.supplier.locations || "Not specified"}</p>
-                <small>To change your registered details, please contact IntentHarbour so your account can be verified.</small>
+                <button className="supplier-save-button" type="button" disabled={savingAccount} onClick={() => void saveAccountDetails()}><Save size={15}/>{savingAccount ? "Saving details…" : "Save business details"}</button>
               </article>
               <article className="website-card"><div className="website-card-top"><h3>Commercial terms</h3><span className={"admin-status "+(account.terms?.billing_status==="active"?"status-qualified":"status-new")}>{account.terms?.billing_status || "Not configured"}</span></div>
                 {account.terms ? <><div className="website-locations"><small>MONTHLY WEBSITE / TERRITORY FEE</small><h2>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms.currency||"GBP"}).format(Number(account.terms.monthly_fee||0))}</h2><small>QUALIFIED-LEAD FEE</small><h2>{new Intl.NumberFormat("en-GB",{style:"currency",currency:account.terms.currency||"GBP"}).format(Number(account.terms.qualified_lead_fee||0))}</h2><p><b>Billing start:</b> {account.terms.billing_start_date ? new Date(account.terms.billing_start_date+"T00:00:00").toLocaleDateString("en-GB") : "Not set"}</p>{account.terms.billing_notes && <p>{account.terms.billing_notes}</p>}</div></> : <p>No commercial terms have been configured yet. Please contact IntentHarbour.</p>}
