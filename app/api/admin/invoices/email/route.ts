@@ -40,7 +40,7 @@ function dateLabel(value: string) {
 }
 
 export async function POST(request: Request) {
-  let db: ReturnType<typeof createClient> | undefined;
+  let db: any;
   let logId: string | undefined;
   try {
     const access = await getAdmin(request);
