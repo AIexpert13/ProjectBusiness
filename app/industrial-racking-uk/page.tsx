@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description:
     "Get quotes for industrial pallet racking, warehouse storage systems and mezzanine floors across the UK. Submit your requirements free with no obligation.",
   alternates: {
-    canonical: "https://project-business-iota.vercel.app/industrial-racking-uk",
+    canonical: "https://intentharbour.vercel.app/industrial-racking-uk",
   },
 };
 
