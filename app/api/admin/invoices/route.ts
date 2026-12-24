@@ -95,7 +95,7 @@ export async function POST(request: Request) {
           notification = { sent: false, message: "Payment recorded, but invoice or payment details could not be loaded for the email." };
         } else {
           const recipient = String(invoice.supplier_email || "").trim();
-          if (!recipient || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) {
+          if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
             notification = { sent: false, message: "Payment recorded, but the supplier has no valid billing email address." };
           } else if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
             notification = { sent: false, message: "Payment recorded, but email notifications are not configured." };
