@@ -1,6 +1,6 @@
 # IntentHarbour
 
-Multi-industry lead generation network and central operating platform.
+IntentHarbour is a UK multi-industry lead generation network and central operating platform.
 
 ## Stack
 - Next.js App Router
@@ -14,8 +14,6 @@ Multi-industry lead generation network and central operating platform.
 3. Run npm install.
 4. Run npm run dev.
 
-The public landing page is the initial foundation. Supabase schema, authentication, lead capture, partner onboarding and agent workflows will be added in controlled stages.
-
 ## Architecture principles
 - One central HQ, many independent niche websites.
 - Shared database with tenant/site separation.
@@ -24,7 +22,7 @@ The public landing page is the initial foundation. Supabase schema, authenticati
 - Never expose Supabase service-role credentials to the browser.
 
 ## Commercial model
-Exclusive qualified leads, monthly territory partnerships and hybrid agreements. Pricing and lead qualification criteria are configurable by service, supplier and territory.
+Monthly website or territory partnerships, plus fees for qualified leads. Pricing and lead qualification criteria are configurable by service, supplier and territory.
 
-## Brand
-IntentHarbour is a working name. Clear domain, company-name and trademark checks before commercial launch.
+## Brand and hosting
+IntentHarbour is the platform brand. The current production site is hosted on Vercel's free subdomain. A custom domain can be connected when the business is ready.
