@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       const payment_method = typeof body.payment_method === "string" ? body.payment_method : "bank_transfer";
       const payment_reference = typeof body.payment_reference === "string" ? body.payment_reference : "";
       const notes = typeof body.notes === "string" ? body.notes : "";
-      if (!invoice_id || !Number.isFinite(amount) || amount <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(payment_date)) {
+      if (!invoice_id || !Number.isFinite(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(payment_date)) {
         return NextResponse.json({ error: "Enter a valid payment amount and payment date." }, { status: 400 });
       }
       const { data, error } = await access.db.rpc("record_supplier_invoice_payment", {
