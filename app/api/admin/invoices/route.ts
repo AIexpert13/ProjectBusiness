@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     const access = await getAdmin(request);
     if ("response" in access) return access.response;
     const [invoices, suppliers, pending] = await Promise.all([
-      access.db.from("supplier_invoices").select("*,supplier_invoice_items(*),supplier_invoice_email_logs(*),supplier_invoice_payments(*),supplier_invoice_reminder_logs(*)").order("created_at", { ascending: false }),
+      access.db.from("supplier_invoices").select("*,supplier_invoice_items(*),supplier_invoice_email_logs(*),supplier_invoice_payments(*),supplier_invoice_payment_notification_logs(*),supplier_invoice_reminder_logs(*)").order("created_at", { ascending: false }),
       access.db.from("suppliers").select("id,company_name,email").order("company_name"),
       access.db.from("supplier_revenue_entries").select("id,supplier_id,description,amount,currency,created_at").eq("entry_status", "pending").is("invoice_id", null).order("created_at", { ascending: true })
     ]);
@@ -75,7 +75,85 @@ export async function POST(request: Request) {
         console.error("Invoice payment recording failed", error);
         return NextResponse.json({ error: error.message || "Could not record payment." }, { status: 400 });
       }
-      return NextResponse.json({ payment: data, message: "Payment recorded successfully." });
+      const paymentResult = Array.isArray(data) ? data[0] : data;
+      let notification: { sent: boolean; message: string } = {
+        sent: false,
+        message: "Payment recorded, but the supplier notification could not be processed."
+      };
+      try {
+        const { data: invoice, error: invoiceError } = await access.db
+          .from("supplier_invoices")
+          .select("id,invoice_number,supplier_id,supplier_name,supplier_email,invoice_date,due_date,total,amount_paid,balance_due,status,currency")
+          .eq("id", invoice_id)
+          .single();
+        const { data: payment, error: paymentError } = await access.db
+          .from("supplier_invoice_payments")
+          .select("id,amount,payment_date,payment_method,payment_reference")
+          .eq("id", paymentResult?.payment_id)
+          .single();
+        if (invoiceError || paymentError || !invoice || !payment) {
+          notification = { sent: false, message: "Payment recorded, but invoice or payment details could not be loaded for the email." };
+        } else {
+          const recipient = String(invoice.supplier_email || "").trim();
+          if (!recipient || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) {
+            notification = { sent: false, message: "Payment recorded, but the supplier has no valid billing email address." };
+          } else if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+            notification = { sent: false, message: "Payment recorded, but email notifications are not configured." };
+          } else {
+            const { data: emailLog, error: logError } = await access.db
+              .from("supplier_invoice_payment_notification_logs")
+              .insert({
+                payment_id: payment.id,
+                invoice_id: invoice.id,
+                supplier_id: invoice.supplier_id,
+                recipient_email: recipient,
+                status: "pending"
+              })
+              .select("id")
+              .single();
+            if (logError || !emailLog) {
+              notification = { sent: false, message: "Payment recorded, but the notification audit record could not be created." };
+            } else {
+              try {
+                const currency = invoice.currency || "GBP";
+                const money = (value: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(Number(value || 0));
+                const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
+                const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char] as string));
+                const method = String(payment.payment_method || "other").replace(/_/g, " ");
+                const subject = "Payment received for " + invoice.invoice_number + " | IntentHarbour";
+                const html = '<div style="background:#f7f6f2;padding:28px 12px;font-family:Arial,sans-serif;color:#24251f;"><div style="max-width:620px;margin:auto;background:#fff;border:1px solid #e8e5df;border-radius:10px;overflow:hidden;"><div style="padding:24px 28px;background:#252b27;color:#fff;font-size:22px;font-weight:bold;">IntentHarbour</div><div style="padding:28px;"><p>Hello ' + escapeHtml(invoice.supplier_name) + ',</p><h2>We have recorded a payment</h2><p>We have recorded a payment against invoice <strong>' + escapeHtml(invoice.invoice_number) + '</strong>.</p><table style="width:100%;border-collapse:collapse;"><tr><td style="padding:9px 0;">Amount received</td><td style="padding:9px 0;text-align:right;font-weight:bold;">' + money(Number(payment.amount)) + '</td></tr><tr><td style="padding:9px 0;">Payment date</td><td style="padding:9px 0;text-align:right;">' + dateLabel(payment.payment_date) + '</td></tr><tr><td style="padding:9px 0;">Payment method</td><td style="padding:9px 0;text-align:right;">' + escapeHtml(method) + '</td></tr>' + (payment.payment_reference ? '<tr><td style="padding:9px 0;">Reference</td><td style="padding:9px 0;text-align:right;">' + escapeHtml(payment.payment_reference) + '</td></tr>' : '') + '<tr><td style="padding:9px 0;">Invoice total</td><td style="padding:9px 0;text-align:right;">' + money(Number(invoice.total)) + '</td></tr><tr><td style="padding:9px 0;">Total paid to date</td><td style="padding:9px 0;text-align:right;">' + money(Number(invoice.amount_paid)) + '</td></tr><tr><td style="padding:9px 0;font-weight:bold;">Remaining balance</td><td style="padding:9px 0;text-align:right;font-weight:bold;">' + money(Number(invoice.balance_due)) + '</td></tr></table><p>Invoice status: <strong>' + escapeHtml(String(invoice.status).toUpperCase()) + '</strong></p><p>Kind regards,<br><strong>IntentHarbour</strong></p></div></div></div>';
+                const response = await fetch("https://api.resend.com/emails", {
+                  method: "POST",
+                  headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+                  body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL, to: [recipient], subject, html })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                  const message = typeof result.message === "string" ? result.message : "Email provider rejected the request (HTTP " + response.status + ").";
+                  await access.db.from("supplier_invoice_payment_notification_logs").update({ status: "failed", error_message: message }).eq("id", emailLog.id);
+                  notification = { sent: false, message: "Payment recorded, but supplier email failed: " + message };
+                } else {
+                  await access.db.from("supplier_invoice_payment_notification_logs").update({ status: "sent", provider_message_id: result.id || null, sent_at: new Date().toISOString() }).eq("id", emailLog.id);
+                  notification = { sent: true, message: "Payment recorded and confirmation emailed to " + recipient + "." };
+                }
+              } catch (emailError) {
+                const message = emailError instanceof Error ? emailError.message : "Unexpected email error.";
+                await access.db.from("supplier_invoice_payment_notification_logs").update({ status: "failed", error_message: message }).eq("id", emailLog.id);
+                notification = { sent: false, message: "Payment recorded, but the supplier confirmation email could not be sent." };
+                console.error("Supplier payment notification failed", emailError);
+              }
+            }
+          }
+        }
+      } catch (notificationError) {
+        console.error("Supplier payment notification processing failed", notificationError);
+        notification = { sent: false, message: "Payment recorded, but supplier email notification processing failed." };
+      }
+      return NextResponse.json({
+        payment: paymentResult,
+        message: notification.message,
+        notification
+      });
     }
     const supplier_id = typeof body.supplier_id === "string" ? body.supplier_id : "";
     const due_date = typeof body.due_date === "string" ? body.due_date : "";
