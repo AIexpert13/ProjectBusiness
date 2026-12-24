@@ -133,3 +133,36 @@
 .invoice-card-footer .admin-refresh{padding:9px 12px}
 @media(max-width:700px){.invoice-create-panel{grid-template-columns:1fr}.invoice-create-panel button{width:100%}.invoice-list{grid-template-columns:1fr}.invoice-card-main>strong{font-size:17px}}
 @media print{.admin-topbar,.admin-page-heading,.revenue-stats,.revenue-supplier-grid,.invoice-create-panel,.revenue-ledger-heading,.revenue-ledger-tools,.revenue-table-wrap,.admin-footer,.invoice-card-footer{display:none!important}.admin-shell,.admin-content{background:#fff!important;padding:0!important}.invoice-list{display:block}.invoice-card{break-inside:avoid;border:1px solid #bbb;margin:0 0 18px}.invoice-card-main h3{font-size:22px}.invoice-card-main p,.invoice-items>div{font-size:12px}}
+
+
+/* Supplier invoice detail and print layout */
+.invoice-print-brand{display:none}
+.invoice-meta-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0;padding:13px 0;border-top:1px solid #edf1ed;border-bottom:1px solid #edf1ed}
+.invoice-meta-grid>div{display:grid;gap:5px;min-width:0}
+.invoice-meta-grid small{font-size:8px;letter-spacing:.7px;color:#8b9991}
+.invoice-meta-grid b{font-size:10px;color:#29473f;overflow-wrap:anywhere}
+.invoice-items-heading{border-bottom:1px solid #e6ece7;font-weight:700}
+.invoice-total-row{display:flex;justify-content:flex-end;align-items:center;gap:24px;padding:15px 0;border-top:1px solid #dfe8e1;color:#52685e;font-size:11px}
+.invoice-total-row b{font:700 18px Manrope,sans-serif;color:#17383a}
+.invoice-paid-note{margin:0 0 12px;padding:10px 12px;background:#f0f7f1;border:1px solid #dceade;border-radius:3px;color:#4c765d;font-size:9px;line-height:1.6}
+.invoice-card-footer>div{flex-wrap:wrap;justify-content:flex-end}
+.invoice-card-footer .invoice-action-primary{width:auto;margin:0;padding:10px 12px;white-space:nowrap}
+@media(max-width:700px){.invoice-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.invoice-card-footer{align-items:flex-start;flex-direction:column}.invoice-card-footer>div{justify-content:flex-start;width:100%}.invoice-card-footer>div button{flex:1}}
+@media print{
+  @page{size:A4;margin:18mm}
+  body *{visibility:hidden!important}
+  .invoice-card.printing,.invoice-card.printing *{visibility:visible!important}
+  .invoice-card.printing{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0;padding:0;border:0;background:#fff;box-shadow:none}
+  .invoice-card.printing .no-print{display:none!important}
+  .invoice-print-brand{display:flex;align-items:center;gap:10px;margin-bottom:34px;padding-bottom:17px;border-bottom:2px solid #17383a}
+  .invoice-print-brand>div{display:grid;gap:4px}
+  .invoice-print-brand b{font:700 17px Manrope,sans-serif;color:#17383a}
+  .invoice-print-brand small{font-size:8px;letter-spacing:1.5px;color:#71817a}
+  .invoice-card-main h3{font:700 20px Manrope,sans-serif;color:#17383a}
+  .invoice-card-main p{font-size:10px;color:#66776e}
+  .invoice-meta-grid{margin:24px 0;padding:15px 0}
+  .invoice-items{margin-top:20px}
+  .invoice-items>div{font-size:11px;padding:11px 0}
+  .invoice-total-row{margin-top:10px;padding-top:18px}
+  .invoice-paid-note{margin-top:20px}
+}
