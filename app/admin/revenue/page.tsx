@@ -195,8 +195,8 @@ export default function RevenuePage() {
   async function changeInvoiceStatus(invoice: Invoice, status: Invoice["status"]) {
     setSaving("invoice:"+invoice.id); setError(""); setNotice("");
     try {
-      await request({ method:"PATCH", body:JSON.stringify({ id:invoice.id, status }) }, "/api/admin/invoices");
-      setNotice(invoice.invoice_number + " updated to " + status + ".");
+      const result = await request({ method:"PATCH", body:JSON.stringify({ id:invoice.id, status }) }, "/api/admin/invoices");
+      setNotice(result.notification?.message || (invoice.invoice_number + " updated to " + status + "."));
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update invoice."); }
     finally { setSaving(""); }
