@@ -288,3 +288,53 @@
 .rack-faq-list details[open] summary:after{content:"−"}
 .rack-faq-list details p{max-width:750px;margin:13px 0 0;color:#77867e;font-size:11px;line-height:1.9}
 @media(max-width:760px){.rack-process,.rack-faq{padding:65px 7%}.rack-process-grid{grid-template-columns:1fr}.rack-process-grid article{min-height:0}.rack-benefits{grid-template-columns:1fr;gap:25px;padding:65px 7%}}
+
+
+/* Industrial Racking UK service card text-flow correction */
+.rack-page .rack-services {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.rack-page .rack-services > div,
+.rack-page .rack-services > div:first-child {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px 0;
+  border-right: 0;
+  border-bottom: 1px solid #e7ece6;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.rack-page .rack-services > div:last-child {
+  border-bottom: 0;
+}
+.rack-page .rack-services span {
+  display: block;
+  white-space: normal;
+  line-height: 1.6;
+  overflow-wrap: normal;
+}
+.rack-page .rack-services h2 {
+  display: block;
+  max-width: 100%;
+  margin: 10px 0 8px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.rack-page .rack-services p {
+  display: block;
+  max-width: 680px;
+  margin: 0;
+  line-height: 1.8;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
