@@ -53,3 +53,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Could not load your supplier account." }, { status: 503 });
   }
 }
+
+export async function PATCH(request: Request) {
+  try {
+    const access = await getSupplier(request);
+    if ("response" in access) return access.response;
+    const { db, supplier } = access;
+    const body = await request.json();
+    const contact_name = typeof body.contact_name === "string" ? body.contact_name.trim().slice(0, 120) : "";
+    const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 40) : "";
+    const website_url = typeof body.website_url === "string" ? body.website_url.trim().slice(0, 300) : "";
+    if (!contact_name) return NextResponse.json({ error: "Enter a contact name." }, { status: 400 });
+    if (website_url && !/^https?:\/\//i.test(website_url)) return NextResponse.json({ error: "Website address must start with https:// or http://." }, { status: 400 });
+    const { error } = await db.from("suppliers").update({
+      contact_name, phone: phone || null, website_url: website_url || null, updated_at: new Date().toISOString()
+    }).eq("id", supplier.id);
+    if (error) throw error;
+    return NextResponse.json({ message: "Business contact details updated." });
+  } catch (error) {
+    console.error("Supplier profile update failed", error);
+    return NextResponse.json({ error: "Could not update your business details." }, { status: 500 });
+  }
+}
