@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     const access = await getAdmin(request);
     if ("response" in access) return access.response;
     const [invoices, suppliers, pending] = await Promise.all([
-      access.db.from("supplier_invoices").select("*,supplier_invoice_items(*),supplier_invoice_email_logs(*),supplier_invoice_payments(*)").order("created_at", { ascending: false }),
+      access.db.from("supplier_invoices").select("*,supplier_invoice_items(*),supplier_invoice_email_logs(*),supplier_invoice_payments(*),supplier_invoice_reminder_logs(*)").order("created_at", { ascending: false }),
       access.db.from("suppliers").select("id,company_name,email").order("company_name"),
       access.db.from("supplier_revenue_entries").select("id,supplier_id,description,amount,currency,created_at").eq("entry_status", "pending").is("invoice_id", null).order("created_at", { ascending: true })
     ]);
