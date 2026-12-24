@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-const siteUrl = "https://project-business-iota.vercel.app";
+const siteUrl = "https://intentharbour.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
       "A UK specialist lead generation network connecting customers with independent service businesses.",
   },
 };
- 
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en-GB"><body>{children}</body></html>;
 }
