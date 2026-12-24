@@ -107,7 +107,7 @@ export async function PATCH(request: Request) {
 
     const { data: current, error: readError } = await access.db
       .from("supplier_invoices")
-      .select("id,invoice_number,status")
+      .select("id,invoice_number,status,supplier_id,supplier_name,supplier_email,invoice_date,due_date,total,currency,supplier_invoice_items(*)")
       .eq("id", id)
       .single();
     if (readError || !current) return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
@@ -154,7 +154,61 @@ export async function PATCH(request: Request) {
       .select("id,status,issued_at,paid_at,updated_at")
       .single();
     if (error) throw error;
-    return NextResponse.json({ invoice: data });
+
+    let notification: { sent: boolean; message: string } | null = null;
+    if (status === "issued" && current.status === "draft") {
+      const recipient = String(current.supplier_email || "").trim();
+      if (!recipient || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) {
+        notification = { sent: false, message: "Invoice issued, but the supplier has no valid billing email address." };
+      } else if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+        notification = { sent: false, message: "Invoice issued, but email notifications are not configured." };
+      } else {
+        const { data: alreadySent, error: sentCheckError } = await access.db
+          .from("supplier_invoice_email_logs").select("id").eq("invoice_id", id).eq("status", "sent").limit(1);
+        if (sentCheckError) throw sentCheckError;
+        if (alreadySent?.length) {
+          notification = { sent: true, message: "Invoice email was already sent to the supplier." };
+        } else {
+          const { data: emailLog, error: logError } = await access.db
+            .from("supplier_invoice_email_logs")
+            .insert({ invoice_id: id, recipient_email: recipient, status: "pending" })
+            .select("id").single();
+          if (logError || !emailLog) {
+            notification = { sent: false, message: "Invoice issued, but the email audit record could not be created." };
+          } else {
+            try {
+              const currency = current.currency || "GBP";
+              const money = (amount: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(Number(amount || 0));
+              const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
+              const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char] as string));
+              const rows = (current.supplier_invoice_items || []).map((item: any) => '<tr><td style="padding:10px 8px;border-bottom:1px solid #e8e5df;">' + escapeHtml(item.description) + '</td><td style="padding:10px 8px;text-align:right;border-bottom:1px solid #e8e5df;">' + money(Number(item.line_total)) + '</td></tr>').join("");
+              const subject = "IntentHarbour invoice " + current.invoice_number;
+              const html = '<div style="background:#f7f6f2;padding:28px 12px;font-family:Arial,sans-serif;color:#24251f;"><div style="max-width:620px;margin:auto;background:#fff;border:1px solid #e8e5df;border-radius:10px;overflow:hidden;"><div style="padding:24px 28px;background:#252b27;color:#fff;font-size:22px;font-weight:bold;">IntentHarbour</div><div style="padding:28px;"><p>Hello ' + escapeHtml(current.supplier_name) + ',</p><h2>Your invoice has been issued</h2><p>Invoice number: <strong>' + escapeHtml(current.invoice_number) + '</strong><br>Invoice date: ' + dateLabel(current.invoice_date) + '<br>Payment due: <strong>' + dateLabel(current.due_date) + '</strong></p><table style="width:100%;border-collapse:collapse;">' + rows + '</table><p style="font-size:20px;font-weight:bold;text-align:right;">Total due: ' + money(Number(current.total)) + '</p><p>Please use the invoice number as your payment reference. Contact IntentHarbour if you need payment instructions.</p><p>Kind regards,<br><strong>IntentHarbour</strong></p></div></div></div>';
+              const response = await fetch("https://api.resend.com/emails", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+                body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL, to: [recipient], subject, html })
+              });
+              const result = await response.json().catch(() => ({}));
+              if (!response.ok) {
+                const message = typeof result.message === "string" ? result.message : "Email provider rejected the request (HTTP " + response.status + ").";
+                await access.db.from("supplier_invoice_email_logs").update({ status: "failed", error_message: message }).eq("id", emailLog.id);
+                notification = { sent: false, message: "Invoice issued, but supplier email failed: " + message };
+              } else {
+                await access.db.from("supplier_invoice_email_logs").update({ status: "sent", provider_message_id: result.id || null, sent_at: new Date().toISOString() }).eq("id", emailLog.id);
+                notification = { sent: true, message: "Invoice issued and emailed to " + recipient + "." };
+              }
+            } catch (emailError) {
+              const message = emailError instanceof Error ? emailError.message : "Unexpected email error.";
+              await access.db.from("supplier_invoice_email_logs").update({ status: "failed", error_message: message }).eq("id", emailLog.id);
+              notification = { sent: false, message: "Invoice issued, but the supplier email could not be sent." };
+              console.error("Automatic invoice notification failed", emailError);
+            }
+          }
+        }
+      }
+    }
+    return NextResponse.json({ invoice: data, notification });
   } catch (error) {
     console.error("Invoice status update failed", error);
     return NextResponse.json({ error: "Could not update invoice status." }, { status: 500 });
