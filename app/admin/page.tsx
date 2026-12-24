@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { ArrowRight, Building2, Globe2, LogOut, Mail, RefreshCw, ShieldCheck, Users, PoundSterling } from "lucide-react";
+import { ArrowRight, Building2, FileText, Globe2, LogOut, Mail, RefreshCw, ShieldCheck, Users, PoundSterling } from "lucide-react";
 
 type Counts = { websites:number; activeWebsites:number; leads:number; newLeads:number; suppliers:number; activeSuppliers:number; enquiries:number; newEnquiries:number };
 let client: SupabaseClient | null = null;
@@ -87,6 +87,7 @@ export default function AdminPage() {
     {title:"Suppliers",description:"Manage supplier profiles, service coverage and website relationships.",href:"/admin/suppliers",count:counts.suppliers,detail:counts.activeSuppliers+" active",icon:<Users size={21}/>},
     {title:"Partnership enquiries",description:"Review businesses interested in working with IntentHarbour.",href:"/admin/enquiries",count:counts.enquiries,detail:counts.newEnquiries+" new",icon:<Mail size={21}/>},
     {title:"Revenue",description:"Manage supplier commercial terms and track qualified-lead charges and payment status.",href:"/admin/revenue",count:"",detail:"Fees and revenue ledger",icon:<PoundSterling size={21}/>},
+    {title:"Supplier statements",description:"View each supplier account with its charges, invoices, payments and outstanding balance.",href:"/admin/statements",count:"",detail:"Account history and balances",icon:<FileText size={21}/>},
   ];
   return <main className="admin-shell">
     <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / OVERVIEW</small></span></a><div className="admin-user"><span>{session.email}</span><button onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
