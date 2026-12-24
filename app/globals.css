@@ -199,3 +199,63 @@
 .supplier-account-table tbody tr:last-child td{border-bottom:0}
 .supplier-account-note{margin-top:18px;font-size:10px;line-height:1.7}
 @media(max-width:760px){.supplier-account-grid,.supplier-invoice-grid{grid-template-columns:1fr}.supplier-account-card,.supplier-invoice-card,.supplier-charge-card{padding:17px}.supplier-account-card .website-locations,.supplier-invoice-card .website-locations{grid-template-columns:1fr 1fr}}
+
+
+/* Industrial Racking UK customer enquiry page */
+.rack-page{min-height:100vh;background:#f7f8f4;color:#1b3433;font-family:'DM Sans',Arial,sans-serif}
+.rack-nav{height:78px;padding:0 8%;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #e7ebe4}
+.rack-brand{display:flex;align-items:center;gap:11px;color:#193b38;font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:15px;letter-spacing:-.4px}
+.rack-brand>span:last-child{display:grid;gap:2px}
+.rack-brand small{font:700 8px 'DM Sans',Arial,sans-serif;letter-spacing:2px;color:#769188}
+.rack-brand-mark{width:39px;height:39px;display:grid;place-items:center;background:#183b38;color:#d8eadc;border-radius:5px;font:800 13px Manrope,Arial,sans-serif;letter-spacing:-1px}
+.rack-nav-link{font-size:12px;font-weight:700;color:#315d53;border-bottom:1px solid #9eb9aa;padding:9px 0}
+.rack-nav-link span{margin-left:12px}
+.rack-hero{display:grid;grid-template-columns:1fr 1fr;min-height:540px;background:#eef2eb}
+.rack-hero-copy{padding:92px 8% 70px 16%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.rack-eyebrow{display:flex;align-items:center;gap:9px;color:#64877a;font-size:9px;font-weight:800;letter-spacing:1.8px}
+.rack-eyebrow>span{width:7px;height:7px;background:#80a995;border-radius:50%}
+.rack-hero h1{font:600 clamp(42px,5vw,66px)/1.06 Manrope,Arial,sans-serif;letter-spacing:-2.7px;margin:26px 0 19px;color:#193735}
+.rack-hero h1 em,.rack-enquiry-intro h2 em{font-style:normal;color:#668b7b}
+.rack-hero-copy>p{max-width:455px;color:#65776f;font-size:14px;line-height:1.9;margin:0}
+.rack-primary-link{display:inline-flex;align-items:center;gap:28px;background:#1c403b;color:#fff;padding:15px 19px;margin-top:28px;font-size:12px;font-weight:700;border-radius:3px}
+.rack-trust{display:flex;align-items:center;gap:9px;margin-top:25px;color:#75877e;font-size:10px}
+.rack-trust span{color:#5c9a7e;font-weight:900}
+.rack-hero-visual{position:relative;overflow:hidden;min-height:430px;background:linear-gradient(135deg,#d8e0d5 0%,#9eafa3 48%,#647e73 100%)}
+.rack-hero-visual:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 13%,#f2eee2 13.2% 14.2%,#9c4f32 14.4% 15.2%,transparent 15.4% 27%),linear-gradient(180deg,transparent 0 19%,#e8d8b8 19.3% 21%,transparent 21.3% 46%,#e8d8b8 46.3% 48%,transparent 48.3% 73%,#e8d8b8 73.3% 75%,transparent 75.3%)}
+.rack-hero-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#203d3420,#203d3460)}
+.rack-visual-label{position:absolute;z-index:1;left:30px;bottom:30px;display:grid;gap:7px;color:#fff;text-shadow:0 1px 8px #142e2a80}
+.rack-visual-label b{font-size:10px;letter-spacing:2px}.rack-visual-label span{font-size:11px;color:#e2ebe3}
+.rack-services{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:45px 10%;background:#fff;border-bottom:1px solid #e8ede7}
+.rack-services>div{padding:8px 28px;border-right:1px solid #e7ece6}.rack-services>div:first-child{padding-left:0}.rack-services>div:last-child{border:0}
+.rack-services span{font-size:8px;letter-spacing:1.5px;color:#7c9b8b;font-weight:800}
+.rack-services h2{font:700 15px Manrope,Arial,sans-serif;margin:13px 0 8px}
+.rack-services p{font-size:11px;line-height:1.7;color:#7b8981;margin:0;max-width:280px}
+.rack-enquiry-section{display:grid;grid-template-columns:.75fr 1fr;gap:10%;padding:100px 12%;background:#f7f8f4}
+.rack-enquiry-intro h2{font:600 clamp(36px,4vw,51px)/1.13 Manrope,Arial,sans-serif;letter-spacing:-1.8px;margin:24px 0 18px}
+.rack-enquiry-intro>p{font-size:13px;line-height:1.9;color:#74827b;max-width:350px}
+.rack-promise{margin-top:38px;padding:19px 20px;border-left:2px solid #8eaf9b;background:#edf2eb;max-width:360px}
+.rack-promise b{font:700 12px Manrope,Arial,sans-serif}.rack-promise p{font-size:10px;line-height:1.8;color:#75847b;margin:8px 0 0}
+.rack-form{background:#fff;border:1px solid #e3eae2;padding:30px 32px;box-shadow:0 16px 45px #233e3010}
+.rack-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 15px}
+.rack-form-grid label{display:grid;gap:8px;min-width:0;font-size:10px;font-weight:700;color:#3b554c}
+.rack-form-grid label span{font-weight:400;color:#87958d}
+.rack-form-grid input,.rack-form-grid select,.rack-form-grid textarea{width:100%;min-width:0;border:1px solid #dfe7df;background:#fbfcfa;padding:12px 12px;color:#253e38;font:12px 'DM Sans',Arial,sans-serif;border-radius:2px;outline:none}
+.rack-form-grid input:focus,.rack-form-grid select:focus,.rack-form-grid textarea:focus{border-color:#78a18c;box-shadow:0 0 0 2px #78a18c20}
+.rack-form-grid textarea{resize:vertical;line-height:1.6}
+.rack-form-grid .rack-full{grid-column:1/-1}
+.rack-consent{display:flex;align-items:flex-start;gap:11px;margin-top:21px;color:#6d7e74;font-size:10px;line-height:1.7}
+.rack-consent input{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;accent-color:#315d53}
+.rack-submit{display:flex;align-items:center;justify-content:space-between;gap:28px;width:100%;margin-top:20px;padding:15px 18px;border:0;border-radius:3px;background:#1b403b;color:#fff;font:700 12px 'DM Sans',Arial,sans-serif;cursor:pointer}
+.rack-submit:disabled{opacity:.6;cursor:wait}.rack-submit span{font-size:18px}
+.rack-privacy{font-size:9px;line-height:1.7;color:#98a39c;margin:12px 0 0}
+.rack-form-error{padding:12px;margin-bottom:17px;background:#fff1ed;border:1px solid #f0c9bd;color:#9b4936;font-size:11px}
+.rack-success{background:#fff;border:1px solid #e3eae2;padding:36px;box-shadow:0 16px 45px #233e3010}
+.rack-success-icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#e5f2e9;color:#4d8a6b;font-size:22px;margin-bottom:23px}
+.rack-success h3{font:700 22px/1.3 Manrope,Arial,sans-serif;margin:14px 0}
+.rack-success>p{font-size:12px;line-height:1.8;color:#74827b}
+.rack-reference{display:inline-block;font:800 22px Manrope,Arial,sans-serif;color:#315d53;letter-spacing:1px;padding:10px 0}
+.rack-success .rack-small-print{font-size:10px;color:#94a097;border-top:1px solid #edf0eb;padding-top:15px;margin-top:20px}
+.rack-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:28px 8%;background:#173532;color:#b9c9bf;font-size:9px}
+.rack-footer .rack-brand{color:#f0f4ef}.rack-footer .rack-brand-mark{background:#d9e9dd;color:#173532}.rack-footer>a:last-child{color:#a5c3b2}
+@media(max-width:800px){.rack-hero-copy{padding:70px 8%}.rack-enquiry-section{padding:75px 7%;gap:35px}.rack-services{padding:35px 6%}.rack-services>div{padding:8px 17px}}
+@media(max-width:600px){.rack-nav{height:68px;padding:0 6%}.rack-hero{grid-template-columns:1fr}.rack-hero-copy{padding:65px 7% 45px}.rack-hero-visual{min-height:280px}.rack-services{grid-template-columns:1fr;padding:22px 7%}.rack-services>div,.rack-services>div:first-child{padding:18px 0;border-right:0;border-bottom:1px solid #e7ece6}.rack-services>div:last-child{border:0}.rack-enquiry-section{grid-template-columns:1fr;padding:65px 6%;gap:25px}.rack-form{padding:22px 18px}.rack-form-grid{grid-template-columns:1fr}.rack-form-grid .rack-full{grid-column:auto}.rack-footer{align-items:flex-start;flex-direction:column;padding:26px 7%}}
