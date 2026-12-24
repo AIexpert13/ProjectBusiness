@@ -23,6 +23,61 @@ async function getAdmin(request: Request) {
   return { db: createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) };
 }
 const fields = "id,website_id,customer_name,business_name,email,phone,service_required,location,message,source,status,supplier_name,supplier_id,estimated_value,consent_to_share,created_at,updated_at";
+
+function escapeHtml(value: unknown) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char] as string));
+}
+async function notifySupplierOfLead(db: any, lead: any) {
+  const { data: supplier, error: supplierError } = await db
+    .from("suppliers").select("id,company_name,email,status")
+    .eq("id", lead.supplier_id).maybeSingle();
+  if (supplierError || !supplier || supplier.status !== "active") {
+    return { sent: false, message: "Lead sent, but supplier notification could not be prepared." };
+  }
+  const recipient = String(supplier.email || "").trim();
+  if (!recipient || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) {
+    return { sent: false, message: "Lead sent, but the supplier has no valid email address." };
+  }
+  const { data: log, error: logError } = await db.from("supplier_notification_logs")
+    .insert({ notification_type: "new_lead_assigned", lead_id: lead.id, supplier_id: supplier.id, recipient_email: recipient, status: "pending" })
+    .select("id").single();
+  if (logError) {
+    if (logError.code === "23505") return { sent: true, message: "Supplier was already notified about this enquiry." };
+    console.error("Supplier notification audit insert failed", logError);
+    return { sent: false, message: "Lead sent, but the notification log could not be created." };
+  }
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+    await db.from("supplier_notification_logs").update({ status: "failed", error_message: "Email service is not configured." }).eq("id", log.id);
+    return { sent: false, message: "Lead sent, but email notifications are not configured." };
+  }
+  const portalUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://project-business-iota.vercel.app";
+  const service = escapeHtml(lead.service_required || lead.job_description || "New customer enquiry");
+  const location = escapeHtml(lead.location || lead.postcode || "Not specified");
+  const subject = "New customer enquiry assigned to " + (supplier.company_name || "your business");
+  const html = '<div style="margin:0;background:#f6f7f3;padding:32px 12px;font-family:Arial,sans-serif;color:#26332d;"><div style="max-width:580px;margin:0 auto;background:#fff;border:1px solid #e4e9e3;border-radius:10px;overflow:hidden;"><div style="padding:24px 28px;background:#203b35;color:#fff;font-size:21px;font-weight:700;">IntentHarbour</div><div style="padding:28px;"><p style="font-size:13px;color:#6c7b72;">Hello ' + escapeHtml(supplier.company_name) + ',</p><h1 style="font-size:22px;margin:8px 0 12px;">A new enquiry has been assigned to you</h1><p style="font-size:14px;line-height:1.6;color:#5c6c63;">A customer enquiry has been shared with your business. Sign in to your Supplier Portal to review the details and update its progress.</p><div style="margin:22px 0;padding:16px;background:#f5f7f3;border-radius:6px;"><p style="margin:0 0 8px;font-size:12px;color:#78877e;">SERVICE REQUESTED</p><p style="margin:0 0 15px;font-size:16px;font-weight:700;">' + service + '</p><p style="margin:0 0 8px;font-size:12px;color:#78877e;">LOCATION</p><p style="margin:0;font-size:15px;font-weight:700;">' + location + '</p></div><p style="margin:24px 0;"><a href="' + portalUrl + '/supplier" style="display:inline-block;padding:13px 20px;background:#24463d;color:#fff;text-decoration:none;border-radius:5px;font-size:13px;font-weight:700;">Open Supplier Portal</a></p><p style="font-size:12px;line-height:1.6;color:#78877e;">Customer contact details are available securely inside your Supplier Portal. Please keep customer information confidential and use it only to respond to this enquiry.</p><p style="font-size:13px;color:#5c6c63;">Kind regards,<br><strong>IntentHarbour</strong></p></div></div></div>';
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL, to: [recipient], subject, html })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = typeof result.message === "string" ? result.message : "Email provider rejected the request (HTTP " + response.status + ").";
+      await db.from("supplier_notification_logs").update({ status: "failed", error_message: message }).eq("id", log.id);
+      return { sent: false, message: "Lead sent, but supplier email failed: " + message };
+    }
+    await db.from("supplier_notification_logs").update({ status: "sent", provider_message_id: result.id || null, sent_at: new Date().toISOString() }).eq("id", log.id);
+    return { sent: true, message: "Supplier notification emailed to " + recipient + "." };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unexpected email error.";
+    await db.from("supplier_notification_logs").update({ status: "failed", error_message: message }).eq("id", log.id);
+    console.error("Supplier lead notification failed", error);
+    return { sent: false, message: "Lead sent, but supplier email could not be sent." };
+  }
+}
 export async function GET(request: Request) {
   try {
     const access = await getAdmin(request); if ("response" in access) return access.response;
@@ -92,9 +147,11 @@ export async function PATCH(request: Request) {
     const access = await getAdmin(request); if ("response" in access) return access.response;
     const b = await request.json(), id = typeof b.id === "string" ? b.id : "";
     if (!id || !statuses.includes(b.status)) return NextResponse.json({ error: "A lead and valid status are required." }, { status: 400 });
+    let previousLead: any = null;
     if (b.status === "sent_to_supplier") {
-      const { data: lead, error: leadError } = await access.db.from("leads").select("id,supplier_id,consent_to_share").eq("id", id).maybeSingle();
+      const { data: lead, error: leadError } = await access.db.from("leads").select("id,status,supplier_id,consent_to_share").eq("id", id).maybeSingle();
       if (leadError || !lead) return NextResponse.json({ error: "Could not verify this lead before sharing." }, { status: 404 });
+      previousLead = lead;
       if (!lead.supplier_id) return NextResponse.json({ error: "Assign an active supplier before sending this lead." }, { status: 400 });
       if (!lead.consent_to_share) return NextResponse.json({ error: "Customer sharing consent is required before sending this lead." }, { status: 403 });
       const { data: supplier, error: supplierError } = await access.db.from("suppliers").select("id,status").eq("id", lead.supplier_id).maybeSingle();
@@ -110,6 +167,10 @@ export async function PATCH(request: Request) {
     }
     const { data, error } = await access.db.from("leads").update(changes).eq("id", id).select(fields).single();
     if (error) { console.error("Lead update failed", { code: error.code, message: error.message }); return NextResponse.json({ error: "Could not update lead." }, { status: 500 }); }
-    return NextResponse.json({ lead: data });
+    let notification: { sent: boolean; message: string } | null = null;
+    if (b.status === "sent_to_supplier" && previousLead && previousLead.status !== "sent_to_supplier") {
+      notification = await notifySupplierOfLead(access.db, data);
+    }
+    return NextResponse.json({ lead: data, notification });
   } catch (error) { console.error("Lead update failed", error); return NextResponse.json({ error: "Could not update lead." }, { status: 500 }); }
 }
