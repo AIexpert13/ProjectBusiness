@@ -338,3 +338,78 @@
   overflow-wrap: normal;
   word-break: normal;
 }
+
+ 
+/* Isolated typography and layout for Industrial Racking service cards */
+.rack-page .rack-services {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: 100% !important;
+  padding: 24px 10% !important;
+  background: #fff;
+  border-bottom: 1px solid #e8ede7;
+}
+.rack-page .rack-service-card {
+  display: block !important;
+  position: static !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 22px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e7ece6 !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  white-space: normal !important;
+}
+.rack-page .rack-service-card:last-child { border-bottom: 0 !important; }
+.rack-page .rack-service-kicker {
+  display: block !important;
+  position: static !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+  font: 700 10px/1.5 'DM Sans', Arial, sans-serif !important;
+  letter-spacing: 1.2px !important;
+  color: #64877a !important;
+  white-space: normal !important;
+  word-break: normal !important;
+}
+.rack-page .rack-service-title {
+  display: block !important;
+  position: static !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  font: 700 22px/1.3 Manrope, Arial, sans-serif !important;
+  letter-spacing: -0.4px !important;
+  color: #193735 !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  transform: none !important;
+}
+.rack-page .rack-service-description {
+  display: block !important;
+  position: static !important;
+  width: auto !important;
+  max-width: 680px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font: 400 14px/1.7 'DM Sans', Arial, sans-serif !important;
+  letter-spacing: 0 !important;
+  color: #718078 !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  transform: none !important;
+}
+@media (max-width: 600px) {
+  .rack-page .rack-services { padding: 18px 7% !important; }
+  .rack-page .rack-service-card { padding: 19px 0 !important; }
+  .rack-page .rack-service-title { font-size: 19px !important; }
+}
