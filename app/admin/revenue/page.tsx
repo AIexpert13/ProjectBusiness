@@ -25,7 +25,7 @@ const statusLabel: Record<string,string> = { pending: "Pending", invoiced: "Invo
 export default function RevenuePage() {
   const [token,setToken] = useState(""), [email,setEmail] = useState("");
   const [entries,setEntries] = useState<Entry[]>([]), [terms,setTerms] = useState<Terms[]>([]), [suppliers,setSuppliers] = useState<Supplier[]>([]);
-  const [invoices,setInvoices] = useState<Invoice[]>([]), [invoiceSupplier,setInvoiceSupplier] = useState(""), [invoiceDueDate,setInvoiceDueDate] = useState("");
+  const [invoices,setInvoices] = useState<Invoice[]>([]), [invoiceSupplier,setInvoiceSupplier] = useState(""), [invoiceDueDate,setInvoiceDueDate] = useState(""), [printingInvoiceId,setPrintingInvoiceId] = useState("");
   const [drafts,setDrafts] = useState<Record<string,Draft>>({});
   const [loading,setLoading] = useState(true), [saving,setSaving] = useState(""), [error,setError] = useState(""), [notice,setNotice] = useState("");
   const [filter,setFilter] = useState("all"), [search,setSearch] = useState("");
@@ -115,6 +115,15 @@ export default function RevenuePage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create invoice."); }
     finally { setSaving(""); }
   }
+  function printInvoice(invoiceId: string) {
+    setPrintingInvoiceId(invoiceId);
+    const clearPrintState = () => {
+      setPrintingInvoiceId("");
+      window.removeEventListener("afterprint", clearPrintState);
+    };
+    window.addEventListener("afterprint", clearPrintState);
+    window.setTimeout(() => window.print(), 150);
+  }
   async function changeInvoiceStatus(invoice: Invoice, status: Invoice["status"]) {
     setSaving("invoice:"+invoice.id); setError(""); setNotice("");
     try {
@@ -169,17 +178,26 @@ export default function RevenuePage() {
         <button className="admin-primary" disabled={saving==="invoice" || !invoiceSupplier || !invoiceDueDate} onClick={()=>void createInvoice()}>{saving==="invoice"?"Creating…":"Create draft invoice"}</button>
       </div>
       <div className="invoice-list">
-        {invoices.length===0 ? <div className="website-empty"><h2>No invoices created yet</h2><p>Choose a supplier with pending charges to create the first invoice.</p></div> : invoices.map(inv=><article className="invoice-card" key={inv.id}>
-          <div className="invoice-card-main"><div><span className="admin-eyebrow">SUPPLIER INVOICE</span><h3>{inv.invoice_number}</h3><p>{inv.supplier_name} · Issued {new Date(inv.invoice_date+"T00:00:00").toLocaleDateString("en-GB")} · Due {new Date(inv.due_date+"T00:00:00").toLocaleDateString("en-GB")}</p></div><strong>{money(Number(inv.total))}</strong></div>
-          <div className="invoice-items">{(inv.supplier_invoice_items||[]).map(item=><div key={item.id}><span>{item.description}</span><b>{money(Number(item.line_total))}</b></div>)}</div>
-          <div className="invoice-card-footer"><span className={"revenue-status revenue-status-"+(inv.status==="issued"?"invoiced":inv.status==="overdue"?"pending":inv.status==="paid"?"paid":"void")}>{inv.status.toUpperCase()}</span><div><select aria-label={"Update "+inv.invoice_number+" status"} value={inv.status} disabled={saving==="invoice:"+inv.id} onChange={e=>void changeInvoiceStatus(inv,e.target.value as Invoice["status"])}><option value="draft">Draft</option><option value="issued">Issued</option><option value="paid">Paid</option><option value="overdue">Overdue</option><option value="void">Void</option></select><button className="admin-refresh" onClick={()=>window.print()}>Print</button></div></div>
+        {invoices.length===0 ? <div className="website-empty"><h2>No invoices created yet</h2><p>Choose a supplier with pending charges to create the first invoice.</p></div> : invoices.map(inv=><article className={"invoice-card"+(printingInvoiceId===inv.id?" printing":"")} key={inv.id}>
+          <div className="invoice-print-brand"><span className="admin-brand-mark">ih</span><div><b>IntentHarbour</b><small>SUPPLIER INVOICE</small></div></div>
+          <div className="invoice-card-main"><div><span className="admin-eyebrow">INVOICE TO</span><h3>{inv.supplier_name}</h3><p>{inv.supplier_email || ""}</p></div><strong>{money(Number(inv.total))}</strong></div>
+          <div className="invoice-meta-grid"><div><small>INVOICE NUMBER</small><b>{inv.invoice_number}</b></div><div><small>INVOICE DATE</small><b>{new Date(inv.invoice_date+"T00:00:00").toLocaleDateString("en-GB")}</b></div><div><small>PAYMENT DUE</small><b>{new Date(inv.due_date+"T00:00:00").toLocaleDateString("en-GB")}</b></div><div><small>STATUS</small><b>{inv.status.toUpperCase()}</b></div></div>
+          <div className="invoice-items"><div className="invoice-items-heading"><span>Description</span><b>Amount</b></div>{(inv.supplier_invoice_items||[]).map(item=><div key={item.id}><span>{item.description}</span><b>{money(Number(item.line_total))}</b></div>)}</div>
+          <div className="invoice-total-row"><span>Total due</span><b>{money(Number(inv.total))}</b></div>
+          {inv.status==="paid" && <p className="invoice-paid-note">Payment recorded{(inv as any).paid_at ? " on "+new Date((inv as any).paid_at).toLocaleDateString("en-GB") : ""}. This records payment in IntentHarbour and does not collect funds automatically.</p>}
+          <div className="invoice-card-footer no-print"><span className={"revenue-status revenue-status-"+(inv.status==="issued"?"invoiced":inv.status==="overdue"?"pending":inv.status==="paid"?"paid":"void")}>{inv.status.toUpperCase()}</span><div>
+            {inv.status==="draft" && <><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"issued")}>Issue invoice</button><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"void")}>Void draft</button></>}
+            {inv.status==="issued" && <><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"overdue")}>Mark overdue</button><button className="admin-primary invoice-action-primary" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"paid")}>Record payment received</button></>}
+            {inv.status==="overdue" && <button className="admin-primary invoice-action-primary" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"paid")}>Record payment received</button>}
+            <button className="admin-refresh" onClick={()=>printInvoice(inv.id)}>Print invoice</button>
+          </div></div>
         </article>)}
       </div>
       <div className="revenue-section-heading revenue-ledger-heading"><div><div className="admin-eyebrow">REVENUE LEDGER</div><h2>Charges and payment status</h2><p>Each accepted qualified lead appears here with its recorded fee. Update the status as it moves through billing.</p></div></div>
       <div className="revenue-ledger-tools"><div className="admin-search"><input aria-label="Search revenue entries" placeholder="Search supplier or lead" value={search} onChange={e=>setSearch(e.target.value)}/></div><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Filter by payment status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="invoiced">Invoiced</option><option value="paid">Paid</option><option value="void">Void</option></select></div>
       {loading ? <div className="admin-empty">Loading ledger…</div> : visible.length === 0 ? <div className="website-empty"><h2>No revenue entries found</h2><p>When a supplier accepts a genuine and usable lead, its qualified-lead fee will appear here if active terms are configured.</p></div> :
         <div className="revenue-table-wrap"><table className="revenue-table"><thead><tr><th>Date</th><th>Supplier</th><th>Charge</th><th>Lead</th><th>Amount</th><th>Status</th></tr></thead><tbody>{visible.map(e=><tr key={e.id}><td>{new Date(e.created_at).toLocaleDateString("en-GB")}</td><td><strong>{supplierName(e.supplier_id)}</strong></td><td>{e.entry_type==="qualified_lead"?"Qualified lead":"Monthly fee"}<small>{e.description}</small></td><td>{e.lead_label || "Monthly billing period"}</td><td className="revenue-amount">{money(e.amount)}</td><td><select className={"revenue-status revenue-status-"+e.entry_status} value={e.entry_status} disabled={saving==="entry:"+e.id} onChange={ev=>void changeStatus(e,ev.target.value as Entry["entry_status"])}>{Object.entries(statusLabel).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></td></tr>)}</tbody></table></div>}
-      <div className="revenue-footnote">Monthly fee entries are generated automatically each day for suppliers with active billing terms, a billing start date reached, and a fee above £0. The generation is duplicate-protected, so each supplier receives at most one monthly entry per calendar month. You can also use “Generate this month's fees” to run it immediately. Entries are pending charges, not proof of payment. This dashboard does not automatically collect payments or issue invoices.</div>
+      <div className="revenue-footnote">Monthly fee entries are generated automatically each day for suppliers with active billing terms, a billing start date reached, and a fee above £0. The generation is duplicate-protected, so each supplier receives at most one monthly entry per calendar month. You can also use “Generate this month's fees” to run it immediately. Entries are pending charges, not proof of payment. Invoices can be issued and payment receipt recorded here. Payment recording updates the ledger but does not collect money automatically.</div>
     </section>
     <footer className="admin-footer"><span>IntentHarbour HQ</span><span>Revenue management</span></footer>
   </main>;
