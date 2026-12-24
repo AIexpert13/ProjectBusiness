@@ -125,7 +125,24 @@ export default function RevenuePage() {
     window.addEventListener("afterprint", clearPrintState);
     window.setTimeout(() => window.print(), 150);
   }
-  async function emailInvoice(invoice: Invoice) {\n    setSaving("email:"+invoice.id); setError(""); setNotice("");\n    try {\n      const result = await request({ method:"POST", body:JSON.stringify({ invoice_id:invoice.id }) }, "/api/admin/invoices/email");\n      setNotice(result.message || (invoice.invoice_number + " emailed successfully."));\n      await load();\n    } catch (e) { setError(e instanceof Error ? e.message : "Could not email invoice."); }\n    finally { setSaving(""); }\n  }\n  async function changeInvoiceStatus(invoice: Invoice, status: Invoice["status"]) {
+  async function emailInvoice(invoice: Invoice) {
+    setSaving("email:" + invoice.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await request(
+        { method: "POST", body: JSON.stringify({ invoice_id: invoice.id }) },
+        "/api/admin/invoices/email"
+      );
+      setNotice(result.message || (invoice.invoice_number + " emailed successfully."));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not email invoice.");
+    } finally {
+      setSaving("");
+    }
+  }
+  async function changeInvoiceStatus(invoice: Invoice, status: Invoice["status"]) {
     setSaving("invoice:"+invoice.id); setError(""); setNotice("");
     try {
       await request({ method:"PATCH", body:JSON.stringify({ id:invoice.id, status }) }, "/api/admin/invoices");
