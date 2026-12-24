@@ -9,8 +9,8 @@ type Entry = { id: string; supplier_id: string; lead_id: string | null; lead_lab
 type Terms = { id?: string; supplier_id: string; monthly_fee: number; qualified_lead_fee: number; currency: string; billing_start_date: string | null; billing_status: "active" | "paused" | "ended"; billing_notes: string; updated_at?: string };
 type Draft = { monthly_fee: string; qualified_lead_fee: string; billing_start_date: string; billing_status: Terms["billing_status"]; billing_notes: string };
 type InvoiceEmailLog = { id:string; recipient_email:string; status:"pending"|"sent"|"failed"; error_message:string|null; attempted_at:string; sent_at:string|null };
-type InvoicePayment = { id:string; amount:number; payment_date:string; payment_method:string; payment_reference:string|null; notes:string|null; created_at:string };
-type Invoice = { id:string; invoice_number:string; supplier_id:string; supplier_name:string; supplier_email:string|null; invoice_date:string; due_date:string; total:number; amount_paid:number; balance_due:number; status:"draft"|"issued"|"paid"|"overdue"|"void"; supplier_invoice_items:{id:string;description:string;quantity:number;unit_amount:number;line_total:number}[]; supplier_invoice_email_logs?:InvoiceEmailLog[]; supplier_invoice_payments?:InvoicePayment[] };
+type InvoicePayment = { id:string; amount:number; payment_date:string; payment_method:string; payment_reference:string|null; notes:string|null; created_at:string };\ntype InvoiceReminderLog = { id:string; recipient_email:string; status:"pending"|"sent"|"failed"; attempted_at:string; sent_at:string|null; error_message:string|null };
+type Invoice = { id:string; invoice_number:string; supplier_id:string; supplier_name:string; supplier_email:string|null; invoice_date:string; due_date:string; total:number; amount_paid:number; balance_due:number; status:"draft"|"issued"|"paid"|"overdue"|"void"; supplier_invoice_items:{id:string;description:string;quantity:number;unit_amount:number;line_total:number}[]; supplier_invoice_email_logs?:InvoiceEmailLog[]; supplier_invoice_payments?:InvoicePayment[]; supplier_invoice_reminder_logs?:InvoiceReminderLog[] };
 type PaymentDraft = { amount:string; payment_date:string; payment_method:string; payment_reference:string; notes:string };
 let client: SupabaseClient | null = null;
 function supabase() {
@@ -145,6 +145,21 @@ export default function RevenuePage() {
       setSaving("");
     }
   }
+  async function sendInvoiceReminder(invoice: Invoice) {
+    setSaving("reminder:" + invoice.id); setError(""); setNotice("");
+    try {
+      const result = await request(
+        { method: "POST", body: JSON.stringify({ invoice_id: invoice.id }) },
+        "/api/admin/invoice-reminders"
+      );
+      setNotice(result.message || (invoice.invoice_number + " reminder processed."));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send payment reminder.");
+    } finally {
+      setSaving("");
+    }
+  }
   async function recordInvoicePayment(invoice: Invoice) {
     const draft = paymentDrafts[invoice.id] || {
       amount: String(Number(invoice.balance_due || 0).toFixed(2)),
@@ -240,6 +255,7 @@ export default function RevenuePage() {
           <div className="invoice-total-row"><span>Outstanding balance</span><b>{money(Number(inv.balance_due ?? (Number(inv.total) - Number(inv.amount_paid || 0))))}</b></div>
           {(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <p className="invoice-paid-note">Email sent to {(inv.supplier_invoice_email_logs||[]).find(log=>log.status==="sent")?.recipient_email} on {new Date((inv.supplier_invoice_email_logs||[]).find(log=>log.status==="sent")?.sent_at || "").toLocaleString("en-GB")}.</p>}
           {(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="failed") && !(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <p className="invoice-paid-note">Previous email attempt failed. You can retry after checking the email configuration.</p>}
+          {(inv.supplier_invoice_reminder_logs||[]).length > 0 && <div className="invoice-paid-note"><strong>Payment reminder history</strong>{(inv.supplier_invoice_reminder_logs||[]).slice().sort((a,b)=>new Date(b.attempted_at).getTime()-new Date(a.attempted_at).getTime()).map(log=><p key={log.id}>{new Date(log.attempted_at).toLocaleString("en-GB")} · {log.status.toUpperCase()} · {log.recipient_email}{log.error_message ? " · " + log.error_message : ""}</p>)}</div>}
           {(inv.supplier_invoice_payments||[]).length > 0 && <div className="invoice-paid-note"><strong>Payment history</strong>{(inv.supplier_invoice_payments||[]).map(payment=><p key={payment.id}>{new Date(payment.payment_date+"T00:00:00").toLocaleDateString("en-GB")} · {money(Number(payment.amount))} · {payment.payment_method.replace("_"," ")}{payment.payment_reference ? " · Ref: "+payment.payment_reference : ""}</p>)}</div>}
           {["issued","overdue"].includes(inv.status) && Number(inv.balance_due ?? (Number(inv.total) - Number(inv.amount_paid || 0))) > 0 && <div className="invoice-create-panel no-print">
             <h4>Record a payment</h4>
@@ -252,6 +268,7 @@ export default function RevenuePage() {
           <div className="invoice-card-footer no-print"><span className={"revenue-status revenue-status-"+(inv.status==="issued"?"invoiced":inv.status==="overdue"?"pending":inv.status==="paid"?"paid":"void")}>{inv.status.toUpperCase()}</span><div>
             {inv.status==="draft" && <><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"issued")}>Issue invoice</button><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"void")}>Void draft</button></>}
             {inv.status==="issued" && <button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"overdue")}>Mark overdue</button>}
+            {inv.status==="overdue" && Number(inv.balance_due ?? (Number(inv.total)-Number(inv.amount_paid||0))) > 0 && <button className="admin-primary invoice-action-primary" disabled={saving==="reminder:"+inv.id || !inv.supplier_email} onClick={()=>void sendInvoiceReminder(inv)}>{saving==="reminder:"+inv.id?"Sending reminder…":"Send payment reminder"}</button>}
             
             {["issued","overdue"].includes(inv.status) && !(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <button className="admin-primary invoice-action-primary" disabled={saving==="email:"+inv.id || !inv.supplier_email} onClick={()=>void emailInvoice(inv)}>{saving==="email:"+inv.id?"Sending…":"Email invoice"}</button>}
             <button className="admin-refresh" onClick={()=>printInvoice(inv.id)}>Print invoice</button>
