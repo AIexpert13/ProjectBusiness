@@ -9,7 +9,9 @@ type Entry = { id: string; supplier_id: string; lead_id: string | null; lead_lab
 type Terms = { id?: string; supplier_id: string; monthly_fee: number; qualified_lead_fee: number; currency: string; billing_start_date: string | null; billing_status: "active" | "paused" | "ended"; billing_notes: string; updated_at?: string };
 type Draft = { monthly_fee: string; qualified_lead_fee: string; billing_start_date: string; billing_status: Terms["billing_status"]; billing_notes: string };
 type InvoiceEmailLog = { id:string; recipient_email:string; status:"pending"|"sent"|"failed"; error_message:string|null; attempted_at:string; sent_at:string|null };
-type Invoice = { id:string; invoice_number:string; supplier_id:string; supplier_name:string; supplier_email:string|null; invoice_date:string; due_date:string; total:number; status:"draft"|"issued"|"paid"|"overdue"|"void"; supplier_invoice_items:{id:string;description:string;quantity:number;unit_amount:number;line_total:number}[]; supplier_invoice_email_logs?:InvoiceEmailLog[] };
+type InvoicePayment = { id:string; amount:number; payment_date:string; payment_method:string; payment_reference:string|null; notes:string|null; created_at:string };
+type Invoice = { id:string; invoice_number:string; supplier_id:string; supplier_name:string; supplier_email:string|null; invoice_date:string; due_date:string; total:number; amount_paid:number; balance_due:number; status:"draft"|"issued"|"paid"|"overdue"|"void"; supplier_invoice_items:{id:string;description:string;quantity:number;unit_amount:number;line_total:number}[]; supplier_invoice_email_logs?:InvoiceEmailLog[]; supplier_invoice_payments?:InvoicePayment[] };
+type PaymentDraft = { amount:string; payment_date:string; payment_method:string; payment_reference:string; notes:string };
 let client: SupabaseClient | null = null;
 function supabase() {
   if (!client) {
@@ -28,6 +30,7 @@ export default function RevenuePage() {
   const [entries,setEntries] = useState<Entry[]>([]), [terms,setTerms] = useState<Terms[]>([]), [suppliers,setSuppliers] = useState<Supplier[]>([]);
   const [invoices,setInvoices] = useState<Invoice[]>([]), [invoiceSupplier,setInvoiceSupplier] = useState(""), [invoiceDueDate,setInvoiceDueDate] = useState(""), [printingInvoiceId,setPrintingInvoiceId] = useState("");
   const [drafts,setDrafts] = useState<Record<string,Draft>>({});
+  const [paymentDrafts,setPaymentDrafts] = useState<Record<string,PaymentDraft>>({});
   const [loading,setLoading] = useState(true), [saving,setSaving] = useState(""), [error,setError] = useState(""), [notice,setNotice] = useState("");
   const [filter,setFilter] = useState("all"), [search,setSearch] = useState("");
   const request = useCallback(async (init: RequestInit = {}, endpoint = "/api/admin/revenue") => {
@@ -142,6 +145,37 @@ export default function RevenuePage() {
       setSaving("");
     }
   }
+  async function recordInvoicePayment(invoice: Invoice) {
+    const draft = paymentDrafts[invoice.id] || {
+      amount: String(Number(invoice.balance_due || 0).toFixed(2)),
+      payment_date: new Date().toISOString().slice(0, 10),
+      payment_method: "bank_transfer",
+      payment_reference: "",
+      notes: ""
+    };
+    setSaving("payment:" + invoice.id); setError(""); setNotice("");
+    try {
+      const result = await request({
+        method: "POST",
+        body: JSON.stringify({
+          action: "record_payment",
+          invoice_id: invoice.id,
+          amount: draft.amount,
+          payment_date: draft.payment_date,
+          payment_method: draft.payment_method,
+          payment_reference: draft.payment_reference,
+          notes: draft.notes
+        })
+      }, "/api/admin/invoices");
+      setNotice(result.message || "Payment recorded.");
+      setPaymentDrafts(items => ({ ...items, [invoice.id]: { ...draft, amount: "" } }));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not record invoice payment.");
+    } finally {
+      setSaving("");
+    }
+  }
   async function changeInvoiceStatus(invoice: Invoice, status: Invoice["status"]) {
     setSaving("invoice:"+invoice.id); setError(""); setNotice("");
     try {
@@ -201,12 +235,22 @@ export default function RevenuePage() {
           <div className="invoice-card-main"><div><span className="admin-eyebrow">INVOICE TO</span><h3>{inv.supplier_name}</h3><p>{inv.supplier_email || ""}</p></div><strong>{money(Number(inv.total))}</strong></div>
           <div className="invoice-meta-grid"><div><small>INVOICE NUMBER</small><b>{inv.invoice_number}</b></div><div><small>INVOICE DATE</small><b>{new Date(inv.invoice_date+"T00:00:00").toLocaleDateString("en-GB")}</b></div><div><small>PAYMENT DUE</small><b>{new Date(inv.due_date+"T00:00:00").toLocaleDateString("en-GB")}</b></div><div><small>STATUS</small><b>{inv.status.toUpperCase()}</b></div></div>
           <div className="invoice-items"><div className="invoice-items-heading"><span>Description</span><b>Amount</b></div>{(inv.supplier_invoice_items||[]).map(item=><div key={item.id}><span>{item.description}</span><b>{money(Number(item.line_total))}</b></div>)}</div>
-          <div className="invoice-total-row"><span>Total due</span><b>{money(Number(inv.total))}</b></div>\n          {(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <p className="invoice-paid-note">Email sent to {(inv.supplier_invoice_email_logs||[]).find(log=>log.status==="sent")?.recipient_email} on {new Date((inv.supplier_invoice_email_logs||[]).find(log=>log.status==="sent")?.sent_at || "").toLocaleString("en-GB")}.</p>}\n          {(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="failed") && !(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <p className="invoice-paid-note">Previous email attempt failed. You can retry after checking the email configuration.</p>}
-          {inv.status==="paid" && <p className="invoice-paid-note">Payment recorded{(inv as any).paid_at ? " on "+new Date((inv as any).paid_at).toLocaleDateString("en-GB") : ""}. This records payment in IntentHarbour and does not collect funds automatically.</p>}
+          <div className="invoice-total-row"><span>Invoice total</span><b>{money(Number(inv.total))}</b></div>
+          <div className="invoice-total-row"><span>Payments received</span><b>{money(Number(inv.amount_paid || 0))}</b></div>
+          <div className="invoice-total-row"><span>Outstanding balance</span><b>{money(Number(inv.balance_due ?? (Number(inv.total) - Number(inv.amount_paid || 0))))}</b></div>\n          {(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <p className="invoice-paid-note">Email sent to {(inv.supplier_invoice_email_logs||[]).find(log=>log.status==="sent")?.recipient_email} on {new Date((inv.supplier_invoice_email_logs||[]).find(log=>log.status==="sent")?.sent_at || "").toLocaleString("en-GB")}.</p>}\n          {(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="failed") && !(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <p className="invoice-paid-note">Previous email attempt failed. You can retry after checking the email configuration.</p>}
+          {(inv.supplier_invoice_payments||[]).length > 0 && <div className="invoice-paid-note"><strong>Payment history</strong>{(inv.supplier_invoice_payments||[]).map(payment=><p key={payment.id}>{new Date(payment.payment_date+"T00:00:00").toLocaleDateString("en-GB")} · {money(Number(payment.amount))} · {payment.payment_method.replace("_"," ")}{payment.payment_reference ? " · Ref: "+payment.payment_reference : ""}</p>)}</div>}
+          {["issued","overdue"].includes(inv.status) && Number(inv.balance_due ?? (Number(inv.total) - Number(inv.amount_paid || 0))) > 0 && <div className="invoice-create-panel no-print">
+            <h4>Record a payment</h4>
+            <label>Amount received (£)<input type="number" min="0.01" max={Number(inv.balance_due ?? (Number(inv.total) - Number(inv.amount_paid || 0)))} step="0.01" value={paymentDrafts[inv.id]?.amount ?? String(Number(inv.balance_due ?? (Number(inv.total) - Number(inv.amount_paid || 0))).toFixed(2))} onChange={e=>setPaymentDrafts(items=>({...items,[inv.id]:{amount:e.target.value,payment_date:items[inv.id]?.payment_date || new Date().toISOString().slice(0,10),payment_method:items[inv.id]?.payment_method || "bank_transfer",payment_reference:items[inv.id]?.payment_reference || "",notes:items[inv.id]?.notes || ""}}))}/></label>
+            <label>Payment date<input type="date" value={paymentDrafts[inv.id]?.payment_date || new Date().toISOString().slice(0,10)} onChange={e=>setPaymentDrafts(items=>({...items,[inv.id]:{amount:items[inv.id]?.amount || String(Number(inv.balance_due).toFixed(2)),payment_date:e.target.value,payment_method:items[inv.id]?.payment_method || "bank_transfer",payment_reference:items[inv.id]?.payment_reference || "",notes:items[inv.id]?.notes || ""}}))}/></label>
+            <label>Payment method<select value={paymentDrafts[inv.id]?.payment_method || "bank_transfer"} onChange={e=>setPaymentDrafts(items=>({...items,[inv.id]:{amount:items[inv.id]?.amount || String(Number(inv.balance_due).toFixed(2)),payment_date:items[inv.id]?.payment_date || new Date().toISOString().slice(0,10),payment_method:e.target.value,payment_reference:items[inv.id]?.payment_reference || "",notes:items[inv.id]?.notes || ""}}))}><option value="bank_transfer">Bank transfer</option><option value="card">Card</option><option value="direct_debit">Direct debit</option><option value="cash">Cash</option><option value="other">Other</option></select></label>
+            <label>Payment reference (optional)<input value={paymentDrafts[inv.id]?.payment_reference || ""} onChange={e=>setPaymentDrafts(items=>({...items,[inv.id]:{amount:items[inv.id]?.amount || String(Number(inv.balance_due).toFixed(2)),payment_date:items[inv.id]?.payment_date || new Date().toISOString().slice(0,10),payment_method:items[inv.id]?.payment_method || "bank_transfer",payment_reference:e.target.value,notes:items[inv.id]?.notes || ""}}))}/></label>
+            <button className="admin-primary" disabled={saving==="payment:"+inv.id || !Number(paymentDrafts[inv.id]?.amount ?? inv.balance_due)} onClick={()=>void recordInvoicePayment(inv)}>{saving==="payment:"+inv.id?"Saving payment…":"Record payment"}</button>
+          </div>}
           <div className="invoice-card-footer no-print"><span className={"revenue-status revenue-status-"+(inv.status==="issued"?"invoiced":inv.status==="overdue"?"pending":inv.status==="paid"?"paid":"void")}>{inv.status.toUpperCase()}</span><div>
             {inv.status==="draft" && <><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"issued")}>Issue invoice</button><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"void")}>Void draft</button></>}
-            {inv.status==="issued" && <><button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"overdue")}>Mark overdue</button><button className="admin-primary invoice-action-primary" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"paid")}>Record payment received</button></>}
-            {inv.status==="overdue" && <button className="admin-primary invoice-action-primary" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"paid")}>Record payment received</button>}
+            {inv.status==="issued" && <button className="admin-refresh" disabled={saving==="invoice:"+inv.id} onClick={()=>void changeInvoiceStatus(inv,"overdue")}>Mark overdue</button>}
+            
             {["issued","overdue"].includes(inv.status) && !(inv.supplier_invoice_email_logs||[]).some(log=>log.status==="sent") && <button className="admin-primary invoice-action-primary" disabled={saving==="email:"+inv.id || !inv.supplier_email} onClick={()=>void emailInvoice(inv)}>{saving==="email:"+inv.id?"Sending…":"Email invoice"}</button>}\n            <button className="admin-refresh" onClick={()=>printInvoice(inv.id)}>Print invoice</button>
           </div></div>
         </article>)}
