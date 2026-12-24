@@ -45,6 +45,32 @@ export default async function IndustrialRackingPage() {
         <div><span>02 / EXTRA SPACE</span><h2>Mezzanine floors</h2><p>Make better use of available warehouse height and floor space.</p></div>
         <div><span>03 / SYSTEM DESIGN</span><h2>Warehouse solutions</h2><p>Discuss new installations, extensions, reconfiguration or replacement.</p></div>
       </section>
+      <section className="rack-process">
+        <div className="rack-section-heading"><div className="rack-eyebrow">A SIMPLE ROUTE TO A QUOTE</div><h2>From enquiry to <em>next steps.</em></h2><p>Tell us what your warehouse needs. We will review the information and, where appropriate, connect it with a relevant independent provider.</p></div>
+        <div className="rack-process-grid">
+          <article><span>01</span><h3>Tell us about the project</h3><p>Share your location, the type of racking or storage you need, and any useful project details.</p></article>
+          <article><span>02</span><h3>We review your enquiry</h3><p>We check the information you provide and consider whether it is suitable to pass to a relevant independent provider.</p></article>
+          <article><span>03</span><h3>Discuss it with a provider</h3><p>If your details are shared with your permission, a provider may contact you to discuss requirements, availability and pricing.</p></article>
+        </div>
+      </section>
+      <section className="rack-benefits">
+        <div><div className="rack-eyebrow">A CLEAR, STRAIGHTFORWARD SERVICE</div><h2>Make your next step<br/><em>with more clarity.</em></h2></div>
+        <div className="rack-benefit-list">
+          <article><b>01</b><div><h3>No charge to submit an enquiry</h3><p>There is no fee for using this enquiry form. Any work and pricing are discussed directly with the independent provider.</p></div></article>
+          <article><b>02</b><div><h3>Independent providers</h3><p>Providers are independent businesses, not employees of IntentHarbour. You can discuss their proposal directly with them.</p></div></article>
+          <article><b>03</b><div><h3>No obligation to proceed</h3><p>Submitting an enquiry does not commit you to a purchase, installation or service.</p></div></article>
+        </div>
+      </section>
+      <section className="rack-faq">
+        <div className="rack-section-heading"><div className="rack-eyebrow">COMMON QUESTIONS</div><h2>Good to <em>know.</em></h2></div>
+        <div className="rack-faq-list">
+          <details><summary>Does it cost anything to request a quote?</summary><p>No. Submitting an enquiry through this website is free. Any quote for equipment, design, installation or other work will be provided by the independent provider.</p></details>
+          <details><summary>Who will contact me?</summary><p>If you agree to sharing your details, a relevant independent provider may contact you about your requirements. Your enquiry is not automatically a booking or an accepted job.</p></details>
+          <details><summary>Can I enquire about an existing racking system?</summary><p>Yes. Select inspection or repair, relocation or modification, or describe your existing system and what you need in the enquiry message.</p></details>
+          <details><summary>What information should I include?</summary><p>Your town or postcode, the type of storage system, approximate warehouse dimensions or storage needs, and your preferred timescale can help a provider understand the project.</p></details>
+          <details><summary>Does submitting an enquiry confirm that work can be carried out?</summary><p>No. The provider will need to assess your requirements and confirm suitability, availability, scope and pricing directly with you.</p></details>
+        </div>
+      </section>
       <section className="rack-enquiry-section" id="enquiry">
         <div className="rack-enquiry-intro">
           <div className="rack-eyebrow">TELL US WHAT YOU NEED</div>
