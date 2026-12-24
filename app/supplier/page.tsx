@@ -66,6 +66,18 @@ export default function SupplierPortalPage() {
       if (!response.ok) throw new Error(result.error || "Could not load supplier portal.");
       setData(result);
       setTrackingDrafts(Object.fromEntries((result.leads || []).map((lead: Lead) => [lead.id, { status: result.tracking?.[lead.id]?.status || "received", note: result.tracking?.[lead.id]?.supplier_note || "" }])));
+      const accountResponse = await fetch("/api/supplier/account", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      const accountResult = await accountResponse.json();
+      if (!accountResponse.ok) throw new Error(accountResult.error || "Could not load account and billing details.");
+      setAccount(accountResult);
+      setAccountDraft({
+        contact_name: accountResult.supplier?.contact_name || "",
+        phone: accountResult.supplier?.phone || "",
+        website_url: accountResult.supplier?.website_url || ""
+      });
     } catch (err) {
       setData(null);
       setError(err instanceof Error ? err.message : "Could not load supplier portal.");
