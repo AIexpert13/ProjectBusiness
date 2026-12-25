@@ -435,3 +435,19 @@
 .sector-service-grid span{color:#b5c4bd;font-size:10px;line-height:1.7}
 .sector-service-grid i{font-style:normal;color:#9dc9b6;font-size:10px;margin-top:auto;padding-top:15px}
 @media(max-width:700px){.sector-service-grid{grid-template-columns:1fr}.sector-service-grid a{min-height:125px}}
+
+
+/* Industrial Racking UK planning guidance */
+.rack-guidance{padding:92px 8%;background:#f3f1e9;color:#24332d}
+.rack-guidance .rack-section-heading{max-width:760px;margin-bottom:34px}
+.rack-guidance .rack-section-heading h2{color:#24332d}
+.rack-guidance .rack-section-heading p{color:#64716a}
+.rack-guidance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rack-guidance-grid article{padding:25px;background:#fff;border:1px solid #e1e3dc}
+.rack-guidance-grid article>span{display:block;color:#738b7d;font-size:9px;font-weight:700;letter-spacing:1.3px;margin-bottom:15px}
+.rack-guidance-grid h3{color:#26382f;font-size:19px;letter-spacing:-.35px;margin:0 0 10px}
+.rack-guidance-grid p{color:#68746d;font-size:12px;line-height:1.8;margin:0}
+.rack-guidance-note{margin:20px 0 24px;padding:17px 20px;border-left:3px solid #829b8b;background:#e8e9e1;color:#59665e;font-size:11px;line-height:1.8}
+.rack-guidance-note b{color:#34473c}
+.rack-guidance>.rack-primary-link{display:inline-flex}
+@media(max-width:680px){.rack-guidance{padding:64px 6%}.rack-guidance-grid{grid-template-columns:1fr}.rack-guidance-grid article{padding:21px}}
