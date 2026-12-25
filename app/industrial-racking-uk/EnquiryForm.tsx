@@ -67,7 +67,7 @@ export default function EnquiryForm({ websiteId }: Props) {
         <label className="rack-full">Tell us about your requirements<textarea required minLength={10} maxLength={5000} rows={5} value={draft.message} onChange={e => update("message", e.target.value)} placeholder="For example: warehouse size, approximate storage capacity, new installation or existing racking, and your timescale." /></label>
       </div>
       <label className="rack-consent"><input type="checkbox" required checked={draft.consent_to_share} onChange={e => update("consent_to_share", e.target.checked)} /><span>I agree that IntentHarbour may share the details of this enquiry with a relevant independent service provider so they can contact me about my request. I understand that submitting this form does not create a booking.</span></label>
-      <p className="rack-privacy"><a href="/privacy" target="_blank" rel="noreferrer">Read our Privacy Policy</a> for details about how we use, store and protect your information.</p>
+      <p className="rack-privacy"><a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a> · <a href="/terms" target="_blank" rel="noreferrer">Terms of Use</a>. Please read how we handle your information and the terms of using this enquiry service.</p>
       <button className="rack-submit" type="submit" disabled={sending}>{sending ? "Submitting enquiry…" : "Submit enquiry"} <span>→</span></button>
       <p className="rack-privacy">Your details will be used to handle this enquiry and shared only as described above. Please do not include confidential or sensitive information.</p>
     </form>
