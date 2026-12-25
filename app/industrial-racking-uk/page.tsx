@@ -61,6 +61,21 @@ export default async function IndustrialRackingPage() {
           <p className="rack-service-description">Discuss new installations, extensions, reconfiguration or replacement.</p>
         </article>
       </section>
+      <section className="rack-guidance">
+        <div className="rack-section-heading">
+          <div className="rack-eyebrow">PLANNING YOUR WAREHOUSE STORAGE</div>
+          <h2>Choose a system around <em>your operation.</em></h2>
+          <p>The right storage arrangement depends on the space available, the goods you handle and how your team moves stock around the warehouse. These are useful points to consider before requesting a quote.</p>
+        </div>
+        <div className="rack-guidance-grid">
+          <article><span>01 / SPACE & LAYOUT</span><h3>Warehouse dimensions and layout</h3><p>Consider clear height, floor space, access routes, columns, doors and loading areas. A layout should support the way goods are received, stored and dispatched.</p></article>
+          <article><span>02 / LOAD REQUIREMENTS</span><h3>Pallet sizes and weights</h3><p>Share the dimensions and expected weight of stored goods, along with the type of handling equipment used. A specialist can use this information when assessing suitable options.</p></article>
+          <article><span>03 / ACCESS & WORKFLOW</span><h3>How stock is accessed</h3><p>Think about stock rotation, picking frequency, aisle access and whether different products need different storage arrangements.</p></article>
+          <article><span>04 / EXISTING EQUIPMENT</span><h3>Inspection, repair or changes</h3><p>If you already have racking, describe its condition and the changes you are considering. Ask a competent specialist to assess safety and suitability before modifying or using damaged equipment.</p></article>
+        </div>
+        <div className="rack-guidance-note"><b>Important:</b> Racking design, installation, inspection and maintenance should be assessed by appropriately competent professionals. The information on this page is general guidance, not an engineering or safety assessment.</div>
+        <a className="rack-primary-link" href="#enquiry">Discuss your warehouse requirements <span>→</span></a>
+      </section>
       <section className="rack-process">
         <div className="rack-section-heading"><div className="rack-eyebrow">A SIMPLE ROUTE TO A QUOTE</div><h2>From enquiry to <em>next steps.</em></h2><p>Tell us what your warehouse needs. We will review the information and, where appropriate, connect it with a relevant independent provider.</p></div>
         <div className="rack-process-grid">
