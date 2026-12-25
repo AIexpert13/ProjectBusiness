@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Industrial Pallet Racking & Mezzanine Floors | UK",
   description:
-    "Get quotes for industrial pallet racking, warehouse storage systems and mezzanine floors across the UK. Submit your requirements free with no obligation.",
+    "Submit a free enquiry about industrial pallet racking, warehouse storage systems or mezzanine floors. Provider availability depends on your location and requirements.",
   alternates: {
     canonical: "https://intentharbour.vercel.app/industrial-racking-uk",
   },
@@ -47,7 +47,7 @@ export default async function IndustrialRackingPage() {
         "@id": "https://intentharbour.vercel.app/industrial-racking-uk#webpage",
         "url": "https://intentharbour.vercel.app/industrial-racking-uk",
         "name": "Industrial Pallet Racking & Mezzanine Floors | UK",
-        "description": "Get quotes for industrial pallet racking, warehouse storage systems and mezzanine floors across the UK. Submit your requirements free with no obligation.",
+        "description": "Submit a free enquiry about industrial pallet racking, warehouse storage systems or mezzanine floors. Provider availability depends on your location and requirements.",
         "isPartOf": { "@id": "https://intentharbour.vercel.app/#website" },
         "publisher": { "@id": "https://intentharbour.vercel.app/#organization" },
         "about": [
@@ -58,11 +58,7 @@ export default async function IndustrialRackingPage() {
         "mainEntity": {
           "@type": "Service",
           "name": "Enquiry matching for industrial racking and warehouse storage",
-          "serviceType": "Connecting customers with relevant independent providers for pallet racking, mezzanine floors and warehouse storage requirements",
-          "areaServed": {
-            "@type": "Country",
-            "name": "United Kingdom"
-          },
+          "serviceType": "Enquiry handling and referral to a relevant independent provider for pallet racking, mezzanine floors and warehouse storage requirements. Provider availability varies by location and service.",
           "provider": { "@id": "https://intentharbour.vercel.app/#organization" }
         }
       },
@@ -114,7 +110,7 @@ export default async function IndustrialRackingPage() {
         <div className="rack-hero-copy">
           <div className="rack-eyebrow"><span /> WAREHOUSE STORAGE & RACKING</div>
           <h1>Make more of<br /><em>your warehouse.</em></h1>
-          <p>Explore industrial pallet racking, warehouse storage and mezzanine solutions. Tell us what you need and we can connect your enquiry with a relevant independent specialist.</p>
+          <p>Explore industrial pallet racking, warehouse storage and mezzanine solutions. Tell us what you need and we will review whether a suitable independent provider may be available for your location and requirements.</p>
           <a className="rack-primary-link" href="#enquiry">Request a quote <span>→</span></a>
           <div className="rack-trust"><span>✓</span> Your enquiry is free and there is no obligation.</div>
         </div>
@@ -126,17 +122,17 @@ export default async function IndustrialRackingPage() {
         <article className="rack-service-card">
           <span className="rack-service-kicker">01 / PALLET STORAGE</span>
           <h2 className="rack-service-title">Industrial pallet racking</h2>
-          <p className="rack-service-description">Storage systems designed around your stock, space and handling requirements.</p>
+          <p className="rack-service-description">Explore pallet racking options and tell us about your stock, space and handling requirements. We will check whether a suitable independent provider may be available.</p>
         </article>
         <article className="rack-service-card">
           <span className="rack-service-kicker">02 / EXTRA SPACE</span>
           <h2 className="rack-service-title">Mezzanine floors</h2>
-          <p className="rack-service-description">Make better use of available warehouse height and floor space.</p>
+          <p className="rack-service-description">Enquire about making better use of warehouse height and floor space. Provider availability depends on your location and project.</p>
         </article>
         <article className="rack-service-card">
           <span className="rack-service-kicker">03 / SYSTEM DESIGN</span>
           <h2 className="rack-service-title">Warehouse solutions</h2>
-          <p className="rack-service-description">Discuss new installations, extensions, reconfiguration or replacement.</p>
+          <p className="rack-service-description">Ask about new installations, extensions, reconfiguration or replacement. We will review your requirements before considering a provider referral.</p>
         </article>
       </section>
       <section className="rack-guidance">
@@ -184,7 +180,7 @@ export default async function IndustrialRackingPage() {
         <div className="rack-enquiry-intro">
           <div className="rack-eyebrow">TELL US WHAT YOU NEED</div>
           <h2>Let's find the<br /><em>right solution.</em></h2>
-          <p>Complete the form and your enquiry will be reviewed for a suitable independent provider. Please include as much detail as you can.</p>
+          <p>Complete the form and IntentHarbour will review whether a relevant independent provider may be available. Availability varies by location, service and project requirements. Please include as much useful detail as you can.</p>
           <div className="rack-promise"><b>What happens next?</b><p>We acknowledge your enquiry by email. If you agree to sharing your details, a relevant provider may contact you directly to discuss your requirements.</p></div>
         </div>
         <EnquiryForm websiteId={websiteId} />
