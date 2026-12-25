@@ -422,3 +422,16 @@
 .sector-site-link p{color:#b5c4bd;font-size:11px;line-height:1.7;margin:0;max-width:520px}
 .sector-site-link .inline-link{color:#d7e9df;white-space:nowrap}
 @media(max-width:640px){.sector-site-link{align-items:flex-start;flex-direction:column;padding:21px}.sector-site-link .inline-link{white-space:normal}}
+
+
+/* Homepage links to specialist industrial racking services */
+.sector-service-links{margin-top:38px;padding-top:28px;border-top:1px solid #ffffff20}
+.sector-service-heading h3{color:#f4f3ec;font-size:22px;letter-spacing:-.5px;margin:5px 0 7px}
+.sector-service-heading p{color:#b5c4bd;font-size:11px;line-height:1.7;margin:0 0 18px}
+.sector-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sector-service-grid a{display:flex;flex-direction:column;min-height:150px;padding:18px;border:1px solid #ffffff24;background:#ffffff08;text-decoration:none;transition:background .2s,border-color .2s}
+.sector-service-grid a:hover{background:#ffffff12;border-color:#9dc9b6}
+.sector-service-grid b{color:#f4f3ec;font-size:13px;margin-bottom:9px}
+.sector-service-grid span{color:#b5c4bd;font-size:10px;line-height:1.7}
+.sector-service-grid i{font-style:normal;color:#9dc9b6;font-size:10px;margin-top:auto;padding-top:15px}
+@media(max-width:700px){.sector-service-grid{grid-template-columns:1fr}.sector-service-grid a{min-height:125px}}
