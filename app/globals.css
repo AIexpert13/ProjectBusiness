@@ -413,3 +413,12 @@
   .rack-page .rack-service-card { padding: 19px 0 !important; }
   .rack-page .rack-service-title { font-size: 19px !important; }
 }
+
+
+/* Homepage specialist website feature */
+.sector-site-link{margin-top:34px;padding:25px 28px;border:1px solid #ffffff24;background:#ffffff09;display:flex;justify-content:space-between;align-items:center;gap:24px}
+.sector-site-kicker{display:block;color:#9dc9b6;font-size:9px;letter-spacing:1.5px;font-weight:700;margin-bottom:9px}
+.sector-site-link h3{color:#f4f3ec;font-size:21px;letter-spacing:-.5px;margin:0 0 7px}
+.sector-site-link p{color:#b5c4bd;font-size:11px;line-height:1.7;margin:0;max-width:520px}
+.sector-site-link .inline-link{color:#d7e9df;white-space:nowrap}
+@media(max-width:640px){.sector-site-link{align-items:flex-start;flex-direction:column;padding:21px}.sector-site-link .inline-link{white-space:normal}}
