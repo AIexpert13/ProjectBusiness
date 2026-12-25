@@ -68,8 +68,18 @@ const sections = [
   {
     title: "7. How long we keep information",
     body: <>
-      <p>We keep personal information only for as long as it is reasonably necessary for the purpose for which it was collected, including handling the enquiry, maintaining appropriate business records, resolving disputes and meeting legal requirements. We review information and delete or anonymise it when it is no longer needed.</p>
-      <p>We do not currently publish a fixed retention period for every category of information. A documented retention schedule will be established as the service develops.</p>
+      <p>We keep personal information only for as long as it is reasonably necessary for the purpose for which it was collected. Our current standard review periods are:</p>
+      <ul>
+        <li><strong>Customer enquiries:</strong> normally up to 24 months after the enquiry is closed or the last meaningful activity, whichever is later. If an enquiry is still active, disputed or linked to an unresolved charge or legal claim, we may retain the minimum information needed for that matter for longer.</li>
+        <li><strong>Business partnership enquiries and supplier prospects:</strong> normally up to 24 months after the last meaningful contact if no business relationship is established.</li>
+        <li><strong>Active supplier account and contact details:</strong> while the supplier relationship remains active, with a review when it ends. We retain only information needed for any continuing contractual, dispute or legal obligations.</li>
+        <li><strong>Invoice, payment and accounting records:</strong> normally 6 years from the relevant invoice or transaction date where needed for tax, accounting or legal purposes. Some circumstances may require a different period.</li>
+        <li><strong>Routine enquiry and supplier email notification logs:</strong> normally 12 months after the notification, unless needed to investigate a complaint or dispute.</li>
+        <li><strong>Invoice, payment and payment-reminder communication records:</strong> retained with the relevant financial record where needed to evidence billing, payment or a dispute, normally up to 6 years.</li>
+        <li><strong>Supplier login accounts:</strong> while the account is active and needed to provide portal access. Accounts should be reviewed when a supplier relationship ends.</li>
+      </ul>
+      <p>At the end of a review period, we will delete or anonymise information unless there is a documented reason to retain it for longer. We may keep a restricted record of a deletion or request where necessary to demonstrate compliance.</p>
+      <p>These are standard review periods, not a promise that every record will be automatically deleted on a particular date. We may delete information sooner where it is no longer needed, and retain the minimum necessary for an active enquiry, legal claim or statutory record-keeping requirement.</p>
     </>
   },
   {
