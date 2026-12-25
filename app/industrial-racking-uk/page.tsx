@@ -57,14 +57,8 @@ export default async function IndustrialRackingPage() {
         ],
         "mainEntity": {
           "@type": "Service",
-          "name": "Industrial racking and warehouse storage enquiries",
-          "serviceType": [
-            "Industrial pallet racking",
-            "Mezzanine floors",
-            "Warehouse storage solutions",
-            "Racking inspection and repair enquiries",
-            "Racking relocation and modification enquiries"
-          ],
+          "name": "Enquiry matching for industrial racking and warehouse storage",
+          "serviceType": "Connecting customers with relevant independent providers for pallet racking, mezzanine floors and warehouse storage requirements",
           "areaServed": {
             "@type": "Country",
             "name": "United Kingdom"
