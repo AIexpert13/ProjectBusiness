@@ -185,7 +185,7 @@ export default async function IndustrialRackingPage() {
         </div>
         <EnquiryForm websiteId={websiteId} />
       </section>
-      <footer className="rack-footer"><a className="rack-brand" href="/"><span className="rack-brand-mark">IR</span><span>Industrial Racking <small>UK</small></span></a><span>Independent specialists · UK enquiries</span><a href="/">Powered by IntentHarbour</a></footer>
+      <footer className="rack-footer"><a className="rack-brand" href="/"><span className="rack-brand-mark">IR</span><span>Industrial Racking <small>UK</small></span></a><span>Independent specialists · UK enquiries</span><a href="/privacy">Privacy Policy</a><a href="/">Powered by IntentHarbour</a></footer>
     </main>
   );
 }
