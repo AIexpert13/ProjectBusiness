@@ -26,8 +26,92 @@ export default async function IndustrialRackingPage() {
     console.error("Industrial Racking website lookup failed", error);
   }
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://intentharbour.vercel.app/#organization",
+        "name": "IntentHarbour",
+        "url": "https://intentharbour.vercel.app/"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://intentharbour.vercel.app/#website",
+        "url": "https://intentharbour.vercel.app/",
+        "name": "IntentHarbour",
+        "publisher": { "@id": "https://intentharbour.vercel.app/#organization" }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://intentharbour.vercel.app/industrial-racking-uk#webpage",
+        "url": "https://intentharbour.vercel.app/industrial-racking-uk",
+        "name": "Industrial Pallet Racking & Mezzanine Floors | UK",
+        "description": "Get quotes for industrial pallet racking, warehouse storage systems and mezzanine floors across the UK. Submit your requirements free with no obligation.",
+        "isPartOf": { "@id": "https://intentharbour.vercel.app/#website" },
+        "publisher": { "@id": "https://intentharbour.vercel.app/#organization" },
+        "about": [
+          { "@type": "Thing", "name": "Industrial pallet racking" },
+          { "@type": "Thing", "name": "Mezzanine floors" },
+          { "@type": "Thing", "name": "Warehouse storage systems" }
+        ],
+        "mainEntity": {
+          "@type": "Service",
+          "name": "Industrial racking and warehouse storage enquiries",
+          "serviceType": [
+            "Industrial pallet racking",
+            "Mezzanine floors",
+            "Warehouse storage solutions",
+            "Racking inspection and repair enquiries",
+            "Racking relocation and modification enquiries"
+          ],
+          "areaServed": {
+            "@type": "Country",
+            "name": "United Kingdom"
+          },
+          "provider": { "@id": "https://intentharbour.vercel.app/#organization" }
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://intentharbour.vercel.app/industrial-racking-uk#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does it cost anything to request a quote?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Submitting an enquiry through this website is free. Any quote for equipment, design, installation or other work will be provided by the independent provider." }
+          },
+          {
+            "@type": "Question",
+            "name": "Who will contact me?",
+            "acceptedAnswer": { "@type": "Answer", "text": "If you agree to sharing your details, a relevant independent provider may contact you about your requirements. Your enquiry is not automatically a booking or an accepted job." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I enquire about an existing racking system?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Select inspection or repair, relocation or modification, or describe your existing system and what you need in the enquiry message." }
+          },
+          {
+            "@type": "Question",
+            "name": "What information should I include?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Your town or postcode, the type of storage system, approximate warehouse dimensions or storage needs, and your preferred timescale can help a provider understand the project." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does submitting an enquiry confirm that work can be carried out?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. The provider will need to assess your requirements and confirm suitability, availability, scope and pricing directly with you." }
+          }
+        ]
+      }
+    ]
+  };
+
   return (
     <main className="rack-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <header className="rack-nav">
         <a className="rack-brand" href="/"> <span className="rack-brand-mark">IR</span><span>Industrial Racking <small>UK</small></span></a>
         <a className="rack-nav-link" href="#enquiry">Request a quote <span>↗</span></a>
