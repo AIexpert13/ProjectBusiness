@@ -42,6 +42,6 @@ export default function Home() {
       <button className="form-submit" type="submit" disabled={sending}>{sending?"Sending…":sent?"Send another enquiry":"Start a conversation"} <ArrowRight size={17}/></button>
       <small role="status">{sent?"Thank you. Your enquiry has been received. We'll be in touch to discuss a potential fit.":error||"Your details will only be used to respond to this partnership enquiry. No mailing list or marketing subscription."}</small>
     </form></section>
-    <footer><a className="brand footer-brand" href="#"><span className="brand-mark">ih</span><span>intent<span className="brand-light">harbour</span></span></a><p>Specialist demand. Meaningful connections.</p><div className="footer-bottom"><span>© {new Date().getFullYear()} IntentHarbour. All rights reserved.</span><span><a href="/privacy">Privacy Policy</a> · United Kingdom</span></div></footer>
+    <footer><a className="brand footer-brand" href="#"><span className="brand-mark">ih</span><span>intent<span className="brand-light">harbour</span></span></a><p>Specialist demand. Meaningful connections.</p><div className="footer-bottom"><span>© {new Date().getFullYear()} IntentHarbour. All rights reserved.</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms of Use</a> · United Kingdom</span></div></footer>
   </main>;
 }
