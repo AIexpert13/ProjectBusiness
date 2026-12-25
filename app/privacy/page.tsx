@@ -106,7 +106,7 @@ export default function PrivacyPage() {
     <main style={{ minHeight: "100vh", background: "#f6f5f0", color: "#24332d" }}>
       <header style={{ padding: "24px max(6vw, 24px)", borderBottom: "1px solid #dfe3dc", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20 }}>
         <a href="/" style={{ color: "inherit", textDecoration: "none", fontWeight: 750, letterSpacing: "-.4px" }}>IntentHarbour</a>
-        <a href="/" style={{ color: "inherit" }}>Back to website</a>
+        <span style={{ display: "flex", gap: 18 }}><a href="/terms" style={{ color: "inherit" }}>Terms of Use</a><a href="/" style={{ color: "inherit" }}>Back to website</a></span>
       </header>
       <article style={{ maxWidth: 850, margin: "0 auto", padding: "64px 24px 90px", lineHeight: 1.75 }}>
         <p style={{ color: "#668071", fontSize: 12, fontWeight: 700, letterSpacing: 2 }}>YOUR INFORMATION</p>
