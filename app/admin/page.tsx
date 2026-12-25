@@ -90,6 +90,7 @@ export default function AdminPage() {
     {title:"Conversion and revenue report",description:"Review monthly lead trends, supplier conversion, website performance and revenue collected or outstanding.",href:"/admin/conversion-report",count:"",detail:"Portfolio reporting and trends",icon:<BarChart3 size={21}/>},
     {title:"Revenue",description:"Manage supplier commercial terms and track qualified-lead charges and payment status.",href:"/admin/revenue",count:"",detail:"Fees and revenue ledger",icon:<PoundSterling size={21}/>},
     {title:"Supplier statements",description:"View each supplier account with its charges, invoices, payments and outstanding balance.",href:"/admin/statements",count:"",detail:"Account history and balances",icon:<FileText size={21}/>},
+    {title:"Data retention review",description:"Identify customer, supplier and financial records that have reached their scheduled review date. No automatic deletion.",href:"/admin/retention-review",count:"",detail:"Read-only privacy and retention checks",icon:<ShieldCheck size={21}/>},
   ];
   return <main className="admin-shell">
     <header className="admin-topbar"><a href="/admin" className="admin-brand"><span className="admin-brand-mark">ih</span><span>intent<span>harbour</span><small>HQ / OVERVIEW</small></span></a><div className="admin-user"><span>{session.email}</span><button onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
